@@ -740,11 +740,11 @@ class TestDownload(unittest.TestCase):
 
         with (
             patch("requests.get", return_value=response) as mock_get,
-            self.assertRaises(DownloadError) as xx,
+            self.assertRaises(DownloadError) as ctx,
         ):
             download(url=url, path=self.path_for_bad_url, backend="requests")
         mock_get.assert_called_once()
-        self.assertIsInstance(xx.exception.exc, requests.exceptions.HTTPError)
+        self.assertIsInstance(ctx.exception.exc, requests.exceptions.HTTPError)
         self.assertFalse(self.path_for_bad_url.is_file())
 
 
