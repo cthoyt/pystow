@@ -12,7 +12,10 @@ import tempfile
 import unittest
 import zipfile
 from collections import Counter
+from collections.abc import Callable
+from functools import wraps
 from pathlib import Path
+from typing import ParamSpec, TypeVar
 from unittest.mock import patch
 
 import numpy as np
@@ -98,6 +101,27 @@ class _Session(requests.sessions.Session):
 
 
 requests.sessions.Session = _Session  # type: ignore
+
+P = ParamSpec("P")
+T = TypeVar("T")
+
+
+def skip_on_timeout_error(text: str) -> Callable[[Callable[P, T]], Callable[P, T]]:
+    """Skip the test if a timeout error occurs."""
+
+    def _decorate(func: Callable[P, T]) -> Callable[P, T]:
+        @wraps(func)
+        def _wrapped(*args: P.args, **kwargs: P.kwargs) -> T:
+            try:
+                rv = func(*args, **kwargs)
+            except TimeoutError:
+                raise unittest.SkipTest(text) from None
+            else:
+                return rv
+
+        return _wrapped
+
+    return _decorate
 
 
 class TestUtils(unittest.TestCase):
@@ -647,13 +671,17 @@ class TestUtils(unittest.TestCase):
         self.assertFalse(is_url("nope"))
         self.assertFalse(is_url(Path().cwd()))
 
-    def test_open_url(self) -> None:
-        """Test opening a URL."""
+    @skip_on_timeout_error("Zenodo is down")
+    def test_open_url_text(self) -> None:
+        """Test opening a URL in a text representation."""
         with open_url(
             "https://zenodo.org/records/15504009/files/startup.sh", representation="text", timeout=5
         ) as file:
             self.assertIn("sleep 5", file.read())
 
+    @skip_on_timeout_error("Zenodo is down")
+    def test_open_url_binary(self) -> None:
+        """Test opening a URL in a binary representation."""
         with open_url(
             "https://zenodo.org/records/15504009/files/startup.sh",
             representation="binary",
@@ -661,6 +689,7 @@ class TestUtils(unittest.TestCase):
         ) as file:
             self.assertIn("sleep 5", file.read().decode("utf-8"))
 
+    @skip_on_timeout_error("Zenodo is down")
     def test_get_json(self) -> None:
         """Test getting JSON."""
         url = "https://zenodo.org/records/15826754/files/configuration.json?download=1"
@@ -668,6 +697,7 @@ class TestUtils(unittest.TestCase):
         self.assertIsInstance(x, dict)
         self.assertIn("name", x)
 
+    @skip_on_timeout_error("GitHub is down")
     def test_safe_open_yaml(self) -> None:
         """Test getting YAML."""
         url = "https://github.com/biopragmatics/mapping-registry/raw/refs/heads/main/registry.yml"
