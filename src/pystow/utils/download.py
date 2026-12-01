@@ -217,7 +217,7 @@ def download(  # noqa:C901
                         response.raw, "read", total=total_size, **_tqdm_kwargs
                     ) as fsrc:
                         shutil.copyfileobj(fsrc, file)
-            except (requests.exceptions.ConnectionError, requests.exceptions.HTTPError) as e:
+            except requests.exceptions.RequestException as e:
                 raise DownloadError(backend, url, path, e) from e
         else:
             raise ValueError(f'Invalid backend: {backend}. Use "requests" or "urllib".')
@@ -242,9 +242,7 @@ class DownloadError(OSError):
         backend: DownloadBackend,
         url: str,
         path: Path,
-        exc: urllib.error.URLError
-        | requests.exceptions.ConnectionError
-        | requests.exceptions.HTTPError,
+        exc: urllib.error.URLError | requests.exceptions.RequestException,
     ) -> None:
         """Initialize the error.
 
