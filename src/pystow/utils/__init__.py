@@ -12,6 +12,7 @@ import os
 import pickle
 import shutil
 import tarfile
+import tempfile
 import typing
 import warnings
 import zipfile
@@ -1002,16 +1003,15 @@ def gunzip(source: str | Path, target: str | Path | None = None, *, cleanup: boo
         raise NotImplementedError
     else:
         target = Path(target).expanduser().resolve()
-    target_tmp = target.with_suffix(target.suffix + ".tmp")
-    try:
-        with gzip.open(source, "rb") as in_file, open(target_tmp, "wb") as out_file:
-            shutil.copyfileobj(in_file, out_file)
-        os.replace(target_tmp, target)
-    except BaseException:
-        target_tmp.unlink(missing_ok=True)
-        raise
-    if cleanup:
-        source.unlink()
+    with tempfile.TemporaryDirectory() as tmpdir:
+        target_tmp = Path(tmpdir).joinpath(target.name)
+        try:
+            with gzip.open(source, "rb") as in_file, target_tmp.open("wb") as out_file:
+                shutil.copyfileobj(in_file, out_file)
+            os.replace(target_tmp, target)
+        finally:
+            if cleanup:
+                source.unlink()
     return target
 
 
