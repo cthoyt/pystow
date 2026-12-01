@@ -75,6 +75,7 @@ from pystow.utils import (
     write_zipfile_xml,
 )
 from pystow.utils.safe_open import COMPRESSION_EXTENSIONS
+from pystow.utils.testing import skip_on_timeout_error
 from tests.constants import RESOURCES
 
 TEST_TXT = RESOURCES.joinpath("test.txt")
