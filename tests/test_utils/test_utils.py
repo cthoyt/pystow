@@ -68,6 +68,7 @@ from pystow.utils import (
     write_zipfile_xml,
 )
 from pystow.utils.safe_open import COMPRESSION_EXTENSIONS
+from pystow.utils.testing import skip_on_timeout_error
 from tests.constants import RESOURCES
 
 TEST_TXT = RESOURCES.joinpath("test.txt")
@@ -631,13 +632,17 @@ class TestUtils(unittest.TestCase):
         self.assertFalse(is_url("nope"))
         self.assertFalse(is_url(Path().cwd()))
 
-    def test_open_url(self) -> None:
-        """Test opening a URL."""
+    @skip_on_timeout_error("Zenodo is down")
+    def test_open_url_text(self) -> None:
+        """Test opening a URL in a text representation."""
         with open_url(
             "https://zenodo.org/records/15504009/files/startup.sh", representation="text", timeout=5
         ) as file:
             self.assertIn("sleep 5", file.read())
 
+    @skip_on_timeout_error("Zenodo is down")
+    def test_open_url_binary(self) -> None:
+        """Test opening a URL in a binary representation."""
         with open_url(
             "https://zenodo.org/records/15504009/files/startup.sh",
             representation="binary",
@@ -645,6 +650,7 @@ class TestUtils(unittest.TestCase):
         ) as file:
             self.assertIn("sleep 5", file.read().decode("utf-8"))
 
+    @skip_on_timeout_error("Zenodo is down")
     def test_get_json(self) -> None:
         """Test getting JSON."""
         url = "https://zenodo.org/records/15826754/files/configuration.json?download=1"
@@ -652,6 +658,7 @@ class TestUtils(unittest.TestCase):
         self.assertIsInstance(x, dict)
         self.assertIn("name", x)
 
+    @skip_on_timeout_error("GitHub is down")
     def test_safe_open_yaml(self) -> None:
         """Test getting YAML."""
         url = "https://github.com/biopragmatics/mapping-registry/raw/refs/heads/main/registry.yml"
