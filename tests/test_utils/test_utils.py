@@ -10,10 +10,7 @@ import tempfile
 import unittest
 import zipfile
 from collections import Counter
-from collections.abc import Callable
-from functools import wraps
 from pathlib import Path
-from typing import ParamSpec, TypeVar
 
 import numpy as np
 import pandas as pd
@@ -71,6 +68,7 @@ from pystow.utils import (
     write_zipfile_xml,
 )
 from pystow.utils.safe_open import COMPRESSION_EXTENSIONS
+from pystow.utils.testing import skip_on_timeout_error
 from tests.constants import RESOURCES
 
 TEST_TXT = RESOURCES.joinpath("test.txt")
@@ -97,27 +95,6 @@ class _Session(requests.sessions.Session):
 
 
 requests.sessions.Session = _Session  # type: ignore
-
-P = ParamSpec("P")
-T = TypeVar("T")
-
-
-def skip_on_timeout_error(text: str) -> Callable[[Callable[P, T]], Callable[P, T]]:
-    """Skip the test if a timeout error occurs."""
-
-    def _decorate(func: Callable[P, T]) -> Callable[P, T]:
-        @wraps(func)
-        def _wrapped(*args: P.args, **kwargs: P.kwargs) -> T:
-            try:
-                rv = func(*args, **kwargs)
-            except TimeoutError:
-                raise unittest.SkipTest(text) from None
-            else:
-                return rv
-
-        return _wrapped
-
-    return _decorate
 
 
 class TestUtils(unittest.TestCase):
