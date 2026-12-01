@@ -242,7 +242,9 @@ class DownloadError(OSError):
         backend: DownloadBackend,
         url: str,
         path: Path,
-        exc: urllib.error.URLError | requests.exceptions.ConnectionError,
+        exc: urllib.error.URLError
+        | requests.exceptions.ConnectionError
+        | requests.exceptions.HTTPError,
     ) -> None:
         """Initialize the error.
 

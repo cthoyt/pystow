@@ -19,6 +19,7 @@ import numpy as np
 import pandas as pd
 import rdflib
 import requests
+import requests.exceptions
 from lxml import etree
 from requests_file import FileAdapter
 
@@ -730,14 +731,13 @@ class TestDownload(unittest.TestCase):
         response.url = url
         response.raw = io.BytesIO(b"")
 
-        with patch("requests.get", return_value=response) as mock_get:
-            with self.assertRaises(DownloadError):
-                download(
-                    url=url,
-                    path=self.path_for_bad_url,
-                    backend="requests",
-                )
-            mock_get.assert_called_once()
+        with (
+            patch("requests.get", return_value=response) as mock_get,
+            self.assertRaises(DownloadError) as xx,
+        ):
+            download(url=url, path=self.path_for_bad_url, backend="requests")
+        mock_get.assert_called_once()
+        self.assertIsInstance(xx.exception.exc, requests.exceptions.HTTPError)
         self.assertFalse(self.path_for_bad_url.is_file())
 
 
