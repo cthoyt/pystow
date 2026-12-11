@@ -439,7 +439,7 @@ def open_zipfile(
     inner_path: str | PurePath,
     *,
     operation: Operation = ...,
-    representation: Literal["binary"] = ...,
+    representation: Literal["binary"],
     zipfile_kwargs: Mapping[str, Any] | None = ...,
     open_kwargs: Mapping[str, Any] | None = ...,
     encoding: str | None = ...,
@@ -499,7 +499,7 @@ def open_tarfile(
     inner_path: str | PurePath,
     *,
     operation: Operation = ...,
-    representation: Literal["text"] = ...,
+    representation: Literal["text"],
     open_kwargs: Mapping[str, Any] | None = ...,
     encoding: str | None = ...,
     newline: str | None = ...,
@@ -555,7 +555,7 @@ def open_inner_tarfile(
     inner_path: str | PurePath,
     *,
     operation: Operation = ...,
-    representation: Literal["binary"] = ...,
+    representation: Literal["binary"],
     encoding: str | None = ...,
     newline: str | None = ...,
 ) -> Generator[IO[bytes]]: ...
@@ -614,7 +614,7 @@ def open_zip_reader(
     :param delimiter: The separator in the CSV. Defaults to tab.
     :param kwargs: Additional kwargs to pass to :func:`csv.reader`.
 
-    :returns: A reader over the file
+    :yields: A reader over the file (use as a context manager with ``with``)
     """
     with open_zipfile(path, inner_path, representation="text") as file:
         yield csv.reader(file, delimiter=delimiter, **kwargs)
@@ -631,7 +631,7 @@ def open_zip_dict_reader(
     :param delimiter: The separator in the CSV. Defaults to tab.
     :param kwargs: Additional kwargs to pass to :class:`csv.DictReader`.
 
-    :returns: A dictionary reader over the file
+    :yields: A dictionary reader over the file (use as a context manager with ``with``)
     """
     with open_zipfile(path, inner_path, representation="text") as file:
         yield csv.DictReader(file, delimiter=delimiter, **kwargs)
@@ -648,7 +648,7 @@ def open_zip_writer(
     :param delimiter: The separator in the CSV. Defaults to tab.
     :param kwargs: Additional kwargs to pass to :func:`csv.writer`.
 
-    :returns: A writer over the file
+    :yields: A writer over the file (use as a context manager with ``with``)
     """
     with open_zipfile(path, inner_path, operation="write", representation="text") as file:
         yield csv.writer(file, delimiter=delimiter, **kwargs)
@@ -1583,12 +1583,12 @@ def open_archive(
     *,
     archive_type: ArchiveType,
     operation: Operation = ...,
-    representation: Literal["binary"] = ...,
+    representation: Literal["text"] = ...,
     outer_open_kwargs: Mapping[str, Any] | None = ...,
     inner_open_kwargs: Mapping[str, Any] | None = ...,
     encoding: str | None = ...,
     newline: str | None = ...,
-) -> Generator[IO[bytes]]: ...
+) -> Generator[IO[str]]: ...
 
 
 # docstr-coverage:excused `overload`
@@ -1600,12 +1600,12 @@ def open_archive(
     *,
     archive_type: ArchiveType,
     operation: Operation = ...,
-    representation: Literal["text"] = ...,
+    representation: Literal["binary"],
     outer_open_kwargs: Mapping[str, Any] | None = ...,
     inner_open_kwargs: Mapping[str, Any] | None = ...,
     encoding: str | None = ...,
     newline: str | None = ...,
-) -> Generator[IO[str]]: ...
+) -> Generator[IO[bytes]]: ...
 
 
 @contextlib.contextmanager
@@ -1620,7 +1620,7 @@ def open_archive(
     inner_open_kwargs: Mapping[str, Any] | None = None,
     encoding: str | None = None,
     newline: str | None = None,
-) -> Generator[IO[str]] | Generator[IO[bytes]]:
+) -> Generator[IO[str] | IO[bytes]]:
     """Open an archived file."""
     if archive_type == "tar":
         with open_tarfile(

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import bz2
 import contextlib
+import gzip
 import itertools as itt
 import json
 import lzma
@@ -11,10 +12,11 @@ import os
 import pickle
 import shutil
 import tempfile
+import typing
 import unittest
 from collections.abc import Generator, Mapping
 from pathlib import Path
-from typing import Any
+from typing import IO, Any, assert_type
 from unittest import mock
 
 import pandas as pd
@@ -29,6 +31,7 @@ from pystow.utils import (
     get_name,
     mock_envvar,
     n,
+    open_archive,
     write_pickle_gz,
     write_sql,
     write_tarfile_csv,
@@ -310,27 +313,37 @@ class TestJoin(unittest.TestCase):
                 with lzma.open(path, "wt") as file_1:
                     for row in TEST_TSV_ROWS:
                         print(*row, sep="\t", file=file_1)
-                # FIXME this ignore needs to be removed and addressed
-                with pystow.ensure_open_lzma("test", url=n()) as file_2:  # type: ignore
+                with pystow.ensure_open_lzma("test", url=n()) as file_2:
+                    assert_type(file_2, IO[str])
                     df = pd.read_csv(file_2, sep="\t")
                     self.assertEqual(3, len(df.columns))
+                with pystow.ensure_open_lzma("test", url=n(), mode="rb") as file_bin:
+                    assert_type(file_bin, IO[bytes])
+                    self.assertIsInstance(file_bin.read(), bytes)
 
     def test_ensure_open_zip(self) -> None:
-        """Test opening tar-encoded files."""
+        """Test opening zip-encoded files."""
         with tempfile.TemporaryDirectory() as directory, self.mock_directory():
             path = Path(directory) / n()
             inner_path = n()
             with self.mock_download_once(path):
                 write_zipfile_csv(TEST_DF, path, inner_path)
+                cm = pystow.ensure_open_zip("test", url=n(), inner_path=inner_path)
+                self.assertIsInstance(cm, contextlib.AbstractContextManager)
+                with cm as file_default:
+                    assert_type(file_default, IO[bytes])
+                    self.assertIsInstance(file_default.read(), bytes)
                 # test many modes, luckily, because pandas can handle everything
                 with pystow.ensure_open_zip(
                     "test", url=n(), inner_path=inner_path, mode="rb"
                 ) as file:
+                    assert_type(file, IO[bytes])
                     df = pd.read_csv(file, sep="\t")
                     self.assertEqual(3, len(df.columns))
                 with pystow.ensure_open_zip(
                     "test", url=n(), inner_path=inner_path, mode="rt"
                 ) as file_text:
+                    assert_type(file_text, IO[str])
                     df = pd.read_csv(file_text, sep="\t")
                     self.assertEqual(3, len(df.columns))
 
@@ -342,8 +355,107 @@ class TestJoin(unittest.TestCase):
             with self.mock_download_once(path):
                 write_tarfile_csv(TEST_DF, path, inner_path)
                 with pystow.ensure_open_tarfile("test", url=n(), inner_path=inner_path) as file:
+                    assert_type(file, IO[bytes])
                     df = pd.read_csv(file, sep="\t")
                     self.assertEqual(3, len(df.columns))
+                with pystow.ensure_open_tarfile(
+                    "test", url=n(), inner_path=inner_path, mode="rt"
+                ) as file_text:
+                    assert_type(file_text, IO[str])
+                    self.assertIsInstance(file_text.read(), str)
+
+    def test_ensure_open_return_types(self) -> None:
+        """Test return types and context-manager typing of open/ensure_open functions."""
+        with tempfile.TemporaryDirectory() as directory, self.mock_directory():
+            txt_path = Path(directory) / "sample.txt"
+            txt_path.write_bytes(b"hello\n")
+            with self.mock_download_once(txt_path):
+                with pystow.ensure_open("test", url=n()) as f_txt:
+                    assert_type(f_txt, IO[str])
+                    self.assertEqual("hello\n", f_txt.read())
+                with pystow.ensure_open("test", url=n(), mode="rb") as f_bin:
+                    assert_type(f_bin, IO[bytes])
+                    self.assertEqual(b"hello\n", f_bin.read())
+
+            zip_path = Path(directory) / "sample.zip"
+            write_zipfile_csv(TEST_DF, zip_path, "inner.tsv")
+            with open_archive(zip_path, "inner.tsv", archive_type="zip") as f_arc_txt:
+                assert_type(f_arc_txt, IO[str])
+                self.assertIsInstance(f_arc_txt.read(), str)
+            with open_archive(
+                zip_path, "inner.tsv", archive_type="zip", representation="binary"
+            ) as f_arc_bin:
+                assert_type(f_arc_bin, IO[bytes])
+                self.assertIsInstance(f_arc_bin.read(), bytes)
+
+            gz_path = Path(directory) / "sample.txt.gz"
+            with gzip.open(gz_path, "wb") as f_out:
+                f_out.write(b"hello\n")
+            with self.mock_download_once(gz_path):
+                with pystow.ensure_open_gz("test", url=n()) as f_gz_bin:
+                    assert_type(f_gz_bin, IO[bytes])
+                    self.assertEqual(b"hello\n", f_gz_bin.read())
+                with pystow.ensure_open_gz("test", url=n(), mode="r") as f_gz_r:
+                    assert_type(f_gz_r, IO[bytes])
+                    self.assertEqual(b"hello\n", f_gz_r.read())
+                with pystow.ensure_open_gz("test", url=n(), mode="rt") as f_gz_txt:
+                    assert_type(f_gz_txt, IO[str])
+                    self.assertEqual("hello\n", f_gz_txt.read())
+
+            bz2_path = Path(directory) / "sample.txt.bz2"
+            with bz2.open(bz2_path, "wb") as f_out:
+                f_out.write(b"hello\n")
+            with self.mock_download_once(bz2_path):
+                with pystow.ensure_open_bz2("test", url=n()) as f_bz2_bin:
+                    assert_type(f_bz2_bin, IO[bytes])
+                    self.assertEqual(b"hello\n", f_bz2_bin.read())
+                with pystow.ensure_open_bz2("test", url=n(), mode="rt") as f_bz2_txt:
+                    assert_type(f_bz2_txt, IO[str])
+                    self.assertEqual("hello\n", f_bz2_txt.read())
+
+            zst_path = RESOURCES / "test.txt.zst"
+            with self.mock_download_once(zst_path):
+                with pystow.ensure_open_zstd("test", url=n()) as f_zst_txt:
+                    assert_type(f_zst_txt, IO[str])
+                    self.assertIsInstance(f_zst_txt.read(), str)
+                with pystow.ensure_open_zstd("test", url=n(), mode="rb") as f_zst_bin:
+                    assert_type(f_zst_bin, IO[bytes])
+                    self.assertIsInstance(f_zst_bin.read(), bytes)
+
+            with pystow.open("test", name="local.txt", mode="w", ensure_exists=True) as f_w:
+                assert_type(f_w, IO[str])
+                f_w.write("local\n")
+            with pystow.open("test", name="local.txt") as f_r:
+                assert_type(f_r, IO[str])
+                self.assertEqual("local\n", f_r.read())
+            with pystow.open("test", name="local.txt", mode="rb") as f_rb:
+                assert_type(f_rb, IO[bytes])
+                self.assertIsInstance(f_rb.read(), bytes)
+
+            with pystow.open_gz("test", name="local.gz", mode="wb", ensure_exists=True) as f_gw:
+                assert_type(f_gw, IO[bytes])
+                f_gw.write(b"local\n")
+            with pystow.open_gz("test", name="local.gz") as f_gr:
+                assert_type(f_gr, IO[bytes])
+                self.assertEqual(b"local\n", f_gr.read())
+            with pystow.open_gz("test", name="local.gz", mode="rt") as f_grt:
+                assert_type(f_grt, IO[str])
+                self.assertEqual("local\n", f_grt.read())
+
+        for func_name in (
+            "open",
+            "open_gz",
+            "ensure_open",
+            "ensure_open_zip",
+            "ensure_open_lzma",
+            "ensure_open_zstd",
+            "ensure_open_tarfile",
+            "ensure_open_gz",
+            "ensure_open_bz2",
+        ):
+            with self.subTest(func=func_name):
+                hints = typing.get_type_hints(getattr(pystow, func_name))
+                self.assertIn("return", hints)
 
     def test_ensure_module(self) -> None:
         """Test that the ``ensure_exist`` argument in :meth:`Module.from_key` works properly."""

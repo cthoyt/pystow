@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import bz2
 import gzip
-import io
 import json
 import logging
 import lzma
@@ -14,8 +13,7 @@ import sqlite3
 import tarfile
 from collections.abc import Callable, Generator, Mapping, Sequence
 from contextlib import closing, contextmanager
-from io import BytesIO, StringIO
-from pathlib import Path
+from pathlib import Path, PurePath
 from typing import IO, TYPE_CHECKING, Any, Literal, TypeAlias, cast, overload
 
 from . import utils
@@ -42,8 +40,6 @@ from .utils.download import DownloadKwargs
 from .utils.safe_open import zstd_open
 
 if TYPE_CHECKING:
-    from pathlib import PurePath
-
     import botocore.client
     import bs4
     import lxml.etree
@@ -472,13 +468,13 @@ class Module:
         self,
         *subkeys: str,
         url: str,
-        name: str | None,
+        name: str | None = ...,
         version: VersionHint = ...,
-        force: bool,
-        download_kwargs: DownloadKwargs | None,
+        force: bool = ...,
+        download_kwargs: DownloadKwargs | None = ...,
         mode: Literal["r", "rt", "w", "wt"] = ...,
-        open_kwargs: Mapping[str, Any] | None,
-    ) -> Generator[StringIO]: ...
+        open_kwargs: Mapping[str, Any] | None = ...,
+    ) -> Generator[IO[str]]: ...
 
     # docstr-coverage:excused `overload`
     @overload
@@ -487,13 +483,13 @@ class Module:
         self,
         *subkeys: str,
         url: str,
-        name: str | None,
+        name: str | None = ...,
         version: VersionHint = ...,
-        force: bool,
-        download_kwargs: DownloadKwargs | None,
-        mode: Literal["rb", "wb"] = ...,
-        open_kwargs: Mapping[str, Any] | None,
-    ) -> Generator[BytesIO]: ...
+        force: bool = ...,
+        download_kwargs: DownloadKwargs | None = ...,
+        mode: Literal["rb", "wb"],
+        open_kwargs: Mapping[str, Any] | None = ...,
+    ) -> Generator[IO[bytes]]: ...
 
     @contextmanager
     def ensure_open(
@@ -506,7 +502,7 @@ class Module:
         download_kwargs: DownloadKwargs | None = None,
         mode: Literal["r", "rt", "w", "wt", "rb", "wb"] = "r",
         open_kwargs: Mapping[str, Any] | None = None,
-    ) -> Generator[StringIO | BytesIO]:
+    ) -> Generator[IO[str] | IO[bytes]]:
         """Ensure a file is downloaded and open it.
 
         :param subkeys: A sequence of additional strings to join. If none are given,
@@ -523,7 +519,7 @@ class Module:
         :param mode: The read mode, passed to :func:`open`
         :param open_kwargs: Additional keyword arguments passed to :func:`open`
 
-        :yields: An open file object
+        :yields: An open file object (use as a context manager with ``with``)
         """
         path = self.ensure(
             *subkeys,
@@ -568,9 +564,9 @@ class Module:
         *subkeys: str,
         name: str,
         mode: Literal["r", "rt", "w", "wt"] = ...,
-        open_kwargs: Mapping[str, Any] | None = None,
-        ensure_exists: bool,
-    ) -> Generator[StringIO]: ...
+        open_kwargs: Mapping[str, Any] | None = ...,
+        ensure_exists: bool = ...,
+    ) -> Generator[IO[str]]: ...
 
     # docstr-coverage:excused `overload`
     @overload
@@ -579,10 +575,10 @@ class Module:
         self,
         *subkeys: str,
         name: str,
-        mode: Literal["rb", "wb"] = ...,
-        open_kwargs: Mapping[str, Any] | None = None,
-        ensure_exists: bool,
-    ) -> Generator[BytesIO]: ...
+        mode: Literal["rb", "wb"],
+        open_kwargs: Mapping[str, Any] | None = ...,
+        ensure_exists: bool = ...,
+    ) -> Generator[IO[bytes]]: ...
 
     @contextmanager
     def open(
@@ -592,7 +588,7 @@ class Module:
         mode: Literal["r", "rt", "w", "wt", "rb", "wb"] = "r",
         open_kwargs: Mapping[str, Any] | None = None,
         ensure_exists: bool = False,
-    ) -> Generator[StringIO | BytesIO]:
+    ) -> Generator[IO[str] | IO[bytes]]:
         """Open a file.
 
         :param subkeys: A sequence of additional strings to join. If none are given,
@@ -603,7 +599,7 @@ class Module:
         :param ensure_exists: Should the directory the file is in be made? Set to true
             on write operations.
 
-        :yields: An open file object.
+        :yields: An open file object (use as a context manager with ``with``)
 
         This function should be called inside a context manager like in the following
 
@@ -628,10 +624,10 @@ class Module:
         self,
         *subkeys: str,
         name: str,
-        mode: Literal["r", "w", "rt", "wt"] = ...,
-        open_kwargs: Mapping[str, Any] | None,
-        ensure_exists: bool,
-    ) -> Generator[StringIO]: ...
+        mode: Literal["r", "rb", "w", "wb"] = ...,
+        open_kwargs: Mapping[str, Any] | None = ...,
+        ensure_exists: bool = ...,
+    ) -> Generator[IO[bytes]]: ...
 
     # docstr-coverage:excused `overload`
     @overload
@@ -640,10 +636,10 @@ class Module:
         self,
         *subkeys: str,
         name: str,
-        mode: Literal["rb", "wb"] = ...,
-        open_kwargs: Mapping[str, Any] | None,
-        ensure_exists: bool,
-    ) -> Generator[BytesIO]: ...
+        mode: Literal["rt", "wt"],
+        open_kwargs: Mapping[str, Any] | None = ...,
+        ensure_exists: bool = ...,
+    ) -> Generator[IO[str]]: ...
 
     @contextmanager
     def open_gz(
@@ -653,7 +649,7 @@ class Module:
         mode: Literal["r", "w", "rt", "wt", "rb", "wb"] = "rb",
         open_kwargs: Mapping[str, Any] | None = None,
         ensure_exists: bool = False,
-    ) -> Generator[StringIO | BytesIO]:
+    ) -> Generator[IO[bytes] | IO[str]]:
         """Open a gzipped file that exists already.
 
         :param subkeys: A sequence of additional strings to join. If none are given,
@@ -663,7 +659,7 @@ class Module:
         :param open_kwargs: Additional keyword arguments passed to :func:`gzip.open`
         :param ensure_exists: Should the file be made? Set to true on write operations.
 
-        :yields: An open file object
+        :yields: An open file object (use as a context manager with ``with``)
         """
         self._raise_for_mode_ensure_mismatch(mode, ensure_exists)
         path = self.join(*subkeys, name=name, ensure_exists=ensure_exists)
@@ -679,12 +675,12 @@ class Module:
         self,
         *subkeys: str,
         url: str,
-        name: str | None,
-        force: bool,
-        download_kwargs: DownloadKwargs | None,
-        mode: Literal["r", "w", "rt", "wt"] = "rt",
-        open_kwargs: Mapping[str, Any] | None,
-    ) -> Generator[io.TextIOWrapper[lzma.LZMAFile]]: ...
+        name: str | None = ...,
+        force: bool = ...,
+        download_kwargs: DownloadKwargs | None = ...,
+        mode: Literal["rt", "wt"] = ...,
+        open_kwargs: Mapping[str, Any] | None = ...,
+    ) -> Generator[IO[str]]: ...
 
     # docstr-coverage:excused `overload`
     @overload
@@ -693,12 +689,12 @@ class Module:
         self,
         *subkeys: str,
         url: str,
-        name: str | None,
-        force: bool,
-        download_kwargs: DownloadKwargs | None,
-        mode: Literal["rb", "wb"] = ...,
-        open_kwargs: Mapping[str, Any] | None,
-    ) -> Generator[lzma.LZMAFile]: ...
+        name: str | None = ...,
+        force: bool = ...,
+        download_kwargs: DownloadKwargs | None = ...,
+        mode: Literal["r", "rb", "w", "wb"],
+        open_kwargs: Mapping[str, Any] | None = ...,
+    ) -> Generator[IO[bytes]]: ...
 
     @contextmanager
     def ensure_open_lzma(
@@ -710,7 +706,7 @@ class Module:
         download_kwargs: DownloadKwargs | None = None,
         mode: Literal["r", "rb", "w", "wb", "rt", "wt"] = "rt",
         open_kwargs: Mapping[str, Any] | None = None,
-    ) -> Generator[lzma.LZMAFile | io.TextIOWrapper[lzma.LZMAFile]]:
+    ) -> Generator[IO[str] | IO[bytes]]:
         """Ensure a LZMA-compressed file is downloaded and open a file inside it.
 
         :param subkeys: A sequence of additional strings to join. If none are given,
@@ -725,7 +721,7 @@ class Module:
         :param mode: The read mode, passed to :func:`lzma.open`
         :param open_kwargs: Additional keyword arguments passed to :func:`lzma.open`
 
-        :yields: An open file object
+        :yields: An open file object (use as a context manager with ``with``)
         """
         path = self.ensure(
             *subkeys, url=url, name=name, force=force, download_kwargs=download_kwargs
@@ -734,6 +730,34 @@ class Module:
         open_kwargs.setdefault("mode", mode)
         with lzma.open(path, **open_kwargs) as file:
             yield file
+
+    # docstr-coverage:excused `overload`
+    @overload
+    @contextmanager
+    def ensure_open_zstd(
+        self,
+        *subkeys: str,
+        url: str,
+        name: str | None = ...,
+        force: bool = ...,
+        download_kwargs: DownloadKwargs | None = ...,
+        mode: Literal["rt", "wt"] = ...,
+        open_kwargs: Mapping[str, Any] | None = ...,
+    ) -> Generator[IO[str]]: ...
+
+    # docstr-coverage:excused `overload`
+    @overload
+    @contextmanager
+    def ensure_open_zstd(
+        self,
+        *subkeys: str,
+        url: str,
+        name: str | None = ...,
+        force: bool = ...,
+        download_kwargs: DownloadKwargs | None = ...,
+        mode: Literal["r", "rb", "w", "wb"],
+        open_kwargs: Mapping[str, Any] | None = ...,
+    ) -> Generator[IO[bytes]]: ...
 
     @contextmanager
     def ensure_open_zstd(
@@ -745,7 +769,7 @@ class Module:
         download_kwargs: DownloadKwargs | None = None,
         mode: Literal["r", "rb", "w", "wb", "rt", "wt"] = "rt",
         open_kwargs: Mapping[str, Any] | None = None,
-    ) -> Generator[io.BufferedIOBase]:
+    ) -> Generator[IO[str] | IO[bytes]]:
         """Ensure a zSTD-compressed file is downloaded and open a file inside it.
 
         :param subkeys: A sequence of additional strings to join. If none are given,
@@ -760,7 +784,7 @@ class Module:
         :param mode: The read mode, passed to :func:`zstd.open`
         :param open_kwargs: Additional keyword arguments passed to :func:`zstd.open`
 
-        :yields: An open file object
+        :yields: An open file object (use as a context manager with ``with``)
         """
         path = self.ensure(
             *subkeys, url=url, name=name, force=force, download_kwargs=download_kwargs
@@ -781,9 +805,9 @@ class Module:
         name: str | None = ...,
         force: bool = ...,
         download_kwargs: DownloadKwargs | None = ...,
-        mode: Literal["rt"] = ...,
+        mode: Literal["r", "rb"] = ...,
         open_kwargs: Mapping[str, Any] | None = ...,
-    ) -> Generator[IO[str]]: ...
+    ) -> Generator[IO[bytes]]: ...
 
     # docstr-coverage:excused `overload`
     @overload
@@ -796,9 +820,9 @@ class Module:
         name: str | None = ...,
         force: bool = ...,
         download_kwargs: DownloadKwargs | None = ...,
-        mode: Literal["r", "rb"] = ...,
+        mode: Literal["rt"],
         open_kwargs: Mapping[str, Any] | None = ...,
-    ) -> Generator[IO[bytes]]: ...
+    ) -> Generator[IO[str]]: ...
 
     @contextmanager
     def ensure_open_tarfile(
@@ -811,7 +835,7 @@ class Module:
         download_kwargs: DownloadKwargs | None = None,
         mode: Literal["r", "rb", "rt"] = "r",
         open_kwargs: Mapping[str, Any] | None = None,
-    ) -> Generator[IO[str]] | Generator[IO[bytes]]:
+    ) -> Generator[IO[bytes] | IO[str]]:
         """Ensure a tar file is downloaded and open a file inside it.
 
         :param subkeys: A sequence of additional strings to join. If none are given,
@@ -824,10 +848,11 @@ class Module:
             exists? Defaults to false.
         :param download_kwargs: Keyword arguments to pass through to
             :func:`pystow.utils.download`.
-        :param mode: The read mode, passed to :func:`tarfile.open`
+        :param mode: The read mode, passed to :func:`tarfile.open`. Defaults to bytes
+            mode for ``r``.
         :param open_kwargs: Additional keyword arguments passed to :func:`tarfile.open`
 
-        :yields: An open file object
+        :yields: An open file object (use as a context manager with ``with``)
         """
         path = self.ensure(
             *subkeys, url=url, name=name, force=force, download_kwargs=download_kwargs
@@ -856,7 +881,8 @@ class Module:
         name: str | None = ...,
         force: bool = ...,
         download_kwargs: DownloadKwargs | None = ...,
-        mode: Literal["r", "rb"] = ...,
+        mode: Literal["r", "w", "rb", "wb"] = ...,
+        zipfile_kwargs: Mapping[str, Any] | None = ...,
         open_kwargs: Mapping[str, Any] | None = ...,
     ) -> Generator[IO[bytes]]: ...
 
@@ -871,7 +897,8 @@ class Module:
         name: str | None = ...,
         force: bool = ...,
         download_kwargs: DownloadKwargs | None = ...,
-        mode: Literal["rt"] = ...,
+        mode: Literal["rt", "wt"],
+        zipfile_kwargs: Mapping[str, Any] | None = ...,
         open_kwargs: Mapping[str, Any] | None = ...,
     ) -> Generator[IO[str]]: ...
 
@@ -884,10 +911,10 @@ class Module:
         name: str | None = None,
         force: bool = False,
         download_kwargs: DownloadKwargs | None = None,
-        mode: Literal["r", "rb", "rt"] = "r",
+        mode: Literal["r", "w", "rb", "wb", "rt", "wt"] = "r",
         zipfile_kwargs: Mapping[str, Any] | None = None,
         open_kwargs: Mapping[str, Any] | None = None,
-    ) -> Generator[IO[str]] | Generator[IO[bytes]]:
+    ) -> Generator[IO[bytes] | IO[str]]:
         """Ensure a file is downloaded then open it with :mod:`zipfile`.
 
         :param subkeys: A sequence of additional strings to join. If none are given,
@@ -906,7 +933,19 @@ class Module:
             :class:`zipfile.ZipFile`
         :param open_kwargs: Additional keyword arguments passed to :func:`zipfile.open`
 
-        :yields: An open file object
+        :yields: An open file object (use as a context manager with ``with``)
+
+        This function should be called inside a ``with`` statement:
+
+        .. code-block:: python
+
+            import pystow
+
+            module = pystow.module("test")
+            with module.ensure_open_zip(
+                url="https://example.com/archive.zip", inner_path="data.txt"
+            ) as file:
+                data = file.read()
         """
         path = self.ensure(
             *subkeys, url=url, name=name, force=force, download_kwargs=download_kwargs
@@ -933,12 +972,13 @@ class Module:
         self,
         *subkeys: str,
         url: str,
-        name: str | None,
-        force: bool,
-        download_kwargs: DownloadKwargs | None,
-        mode: Literal["r", "w", "rt", "wt"] = ...,
-        open_kwargs: Mapping[str, Any] | None,
-    ) -> Generator[StringIO]: ...
+        name: str | None = ...,
+        force: bool = ...,
+        version: VersionHint = ...,
+        download_kwargs: DownloadKwargs | None = ...,
+        mode: Literal["r", "rb", "w", "wb"] = ...,
+        open_kwargs: Mapping[str, Any] | None = ...,
+    ) -> Generator[IO[bytes]]: ...
 
     # docstr-coverage:excused `overload`
     @overload
@@ -947,15 +987,13 @@ class Module:
         self,
         *subkeys: str,
         url: str,
-        name: str | None,
-        force: bool,
-        download_kwargs: DownloadKwargs | None,
-        mode: Literal[
-            "rb",
-            "wb",
-        ] = ...,
-        open_kwargs: Mapping[str, Any] | None,
-    ) -> Generator[BytesIO]: ...
+        name: str | None = ...,
+        force: bool = ...,
+        version: VersionHint = ...,
+        download_kwargs: DownloadKwargs | None = ...,
+        mode: Literal["rt", "wt"],
+        open_kwargs: Mapping[str, Any] | None = ...,
+    ) -> Generator[IO[str]]: ...
 
     @contextmanager
     def ensure_open_gz(
@@ -968,7 +1006,7 @@ class Module:
         download_kwargs: DownloadKwargs | None = None,
         mode: Literal["r", "rb", "w", "wb", "rt", "wt"] = "rb",
         open_kwargs: Mapping[str, Any] | None = None,
-    ) -> Generator[StringIO | BytesIO]:
+    ) -> Generator[IO[bytes] | IO[str]]:
         """Ensure a gzipped file is downloaded and open a file inside it.
 
         :param subkeys: A sequence of additional strings to join. If none are given,
@@ -985,7 +1023,7 @@ class Module:
         :param mode: The read mode, passed to :func:`gzip.open`
         :param open_kwargs: Additional keyword arguments passed to :func:`gzip.open`
 
-        :yields: An open file object
+        :yields: An open file object (use as a context manager with ``with``)
         """
         path = self.ensure(
             *subkeys,
@@ -1000,6 +1038,36 @@ class Module:
         with gzip.open(path, **open_kwargs) as file:
             yield file
 
+    # docstr-coverage:excused `overload`
+    @overload
+    @contextmanager
+    def ensure_open_bz2(
+        self,
+        *subkeys: str,
+        url: str,
+        name: str | None = ...,
+        force: bool = ...,
+        version: VersionHint = ...,
+        download_kwargs: DownloadKwargs | None = ...,
+        mode: Literal["r", "rb", "w", "wb"] = ...,
+        open_kwargs: Mapping[str, Any] | None = ...,
+    ) -> Generator[IO[bytes]]: ...
+
+    # docstr-coverage:excused `overload`
+    @overload
+    @contextmanager
+    def ensure_open_bz2(
+        self,
+        *subkeys: str,
+        url: str,
+        name: str | None = ...,
+        force: bool = ...,
+        version: VersionHint = ...,
+        download_kwargs: DownloadKwargs | None = ...,
+        mode: Literal["rt", "wt"],
+        open_kwargs: Mapping[str, Any] | None = ...,
+    ) -> Generator[IO[str]]: ...
+
     @contextmanager
     def ensure_open_bz2(
         self,
@@ -1009,9 +1077,9 @@ class Module:
         force: bool = False,
         version: VersionHint = None,
         download_kwargs: DownloadKwargs | None = None,
-        mode: Literal["rb"] = "rb",
+        mode: Literal["r", "rb", "w", "wb", "rt", "wt"] = "rb",
         open_kwargs: Mapping[str, Any] | None = None,
-    ) -> Generator[bz2.BZ2File]:
+    ) -> Generator[IO[bytes] | IO[str]]:
         """Ensure a BZ2-compressed file is downloaded and open a file inside it.
 
         :param subkeys: A sequence of additional strings to join. If none are given,
@@ -1028,7 +1096,7 @@ class Module:
         :param mode: The read mode, passed to :func:`bz2.open`
         :param open_kwargs: Additional keyword arguments passed to :func:`bz2.open`
 
-        :yields: An open file object
+        :yields: An open file object (use as a context manager with ``with``)
         """
         path = self.ensure(
             *subkeys,
