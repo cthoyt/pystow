@@ -686,7 +686,8 @@ class Module:
         :param open_kwargs: Additional keyword arguments passed to :func:`gzip.open`
         :param ensure_exists: Should the file be made? Set to true on write operations.
 
-        :yields: An open file object
+        :yields: A file object wrapped in a context manager; use this function with
+            ``with``
         """
         self._raise_for_mode_ensure_mismatch(mode, ensure_exists)
         path = self.join(*subkeys, name=name, ensure_exists=ensure_exists)
@@ -748,7 +749,8 @@ class Module:
         :param mode: The read mode, passed to :func:`lzma.open`
         :param open_kwargs: Additional keyword arguments passed to :func:`lzma.open`
 
-        :yields: An open file object
+        :yields: A file object wrapped in a context manager; use this function with
+            ``with``
         """
         path = self.ensure(
             *subkeys, url=url, name=name, force=force, download_kwargs=download_kwargs
@@ -809,7 +811,8 @@ class Module:
         :param mode: The read mode, passed to :func:`zstd.open`
         :param open_kwargs: Additional keyword arguments passed to :func:`zstd.open`
 
-        :yields: An open file object
+        :yields: A file object wrapped in a context manager; use this function with
+            ``with``
         """
         path = self.ensure(
             *subkeys, url=url, name=name, force=force, download_kwargs=download_kwargs
@@ -876,7 +879,8 @@ class Module:
         :param mode: The read mode, passed to :func:`tarfile.open`
         :param open_kwargs: Additional keyword arguments passed to :func:`tarfile.open`
 
-        :yields: An open file object
+        :yields: A file object wrapped in a context manager; use this function with
+            ``with``
         """
         path = self.ensure(
             *subkeys, url=url, name=name, force=force, download_kwargs=download_kwargs
@@ -955,7 +959,8 @@ class Module:
             :class:`zipfile.ZipFile`
         :param open_kwargs: Additional keyword arguments passed to :func:`zipfile.open`
 
-        :yields: An open file object
+        :yields: A file object wrapped in a context manager; use this function with
+            ``with``
         """
         path = self.ensure(
             *subkeys, url=url, name=name, force=force, download_kwargs=download_kwargs
@@ -1031,7 +1036,8 @@ class Module:
         :param mode: The read mode, passed to :func:`gzip.open`
         :param open_kwargs: Additional keyword arguments passed to :func:`gzip.open`
 
-        :yields: An open file object
+        :yields: A file object wrapped in a context manager; use this function with
+            ``with``
         """
         path = self.ensure(
             *subkeys,
@@ -1074,7 +1080,8 @@ class Module:
         :param mode: The read mode, passed to :func:`bz2.open`
         :param open_kwargs: Additional keyword arguments passed to :func:`bz2.open`
 
-        :yields: An open file object
+        :yields: A file object wrapped in a context manager; use this function with
+            ``with``
         """
         path = self.ensure(
             *subkeys,

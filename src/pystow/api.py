@@ -197,7 +197,7 @@ def open(
     :param ensure_exists: Should the directory the file is in be made? Set to true on
         write operations.
 
-    :yields: An open file object
+    :yields: A file object wrapped in a context manager; use this function with ``with``
 
     This function should be called inside a context manager like in the following
 
@@ -259,7 +259,7 @@ def open_gz(
     :param open_kwargs: Additional keyword arguments passed to :func:`gzip.open`
     :param ensure_exists: Should the file be made? Set to true on write operations.
 
-    :yields: An open file object
+    :yields: A file object wrapped in a context manager; use this function with ``with``
     """
     _module = Module.from_key(key, ensure_exists=True)
     with _module.open_gz(
@@ -534,7 +534,7 @@ def ensure_open(
     :param mode: The read mode, passed to :func:`lzma.open`
     :param open_kwargs: Additional keyword arguments passed to :func:`lzma.open`
 
-    :yields: An open file object
+    :yields: A file object wrapped in a context manager; use this function with ``with``
     """
     _module = Module.from_key(key, ensure_exists=True)
     with _module.ensure_open(
@@ -616,7 +616,7 @@ def ensure_open_zip(
         :class:`zipfile.ZipFile`
     :param open_kwargs: Additional keyword arguments passed to :func:`zipfile.open`
 
-    :yields: An open file object
+    :yields: A file object wrapped in a context manager; use this function with ``with``
     """
     _module = Module.from_key(key, ensure_exists=True)
     # ignore the call overload because mypy doesn't understand
@@ -695,7 +695,7 @@ def ensure_open_lzma(
     :param mode: The read mode, passed to :func:`lzma.open`
     :param open_kwargs: Additional keyword arguments passed to :func:`lzma.open`
 
-    :yields: An open file object
+    :yields: A file object wrapped in a context manager; use this function with ``with``
     """
     _module = Module.from_key(key, ensure_exists=True)
     with _module.ensure_open_lzma(
@@ -766,7 +766,7 @@ def ensure_open_zstd(
     :param mode: The read mode, passed to :func:`zstd.open`
     :param open_kwargs: Additional keyword arguments passed to :func:`zstd.open`
 
-    :yields: An open file object
+    :yields: A file object wrapped in a context manager; use this function with ``with``
     """
     _module = Module.from_key(key, ensure_exists=True)
     with _module.ensure_open_zstd(
@@ -843,7 +843,7 @@ def ensure_open_tarfile(
     :param mode: The read mode, passed to :func:`tarfile.open`
     :param open_kwargs: Additional keyword arguments passed to :func:`tarfile.open`
 
-    :yields: An open file object
+    :yields: A file object wrapped in a context manager; use this function with ``with``
     """
     _module = Module.from_key(key, ensure_exists=True)
     with _module.ensure_open_tarfile(
@@ -917,7 +917,7 @@ def ensure_open_gz(
     :param mode: The read mode, passed to :func:`gzip.open`
     :param open_kwargs: Additional keyword arguments passed to :func:`gzip.open`
 
-    :yields: An open file object
+    :yields: A file object wrapped in a context manager; use this function with ``with``
     """
     _module = Module.from_key(key, ensure_exists=True)
     with _module.ensure_open_gz(
@@ -960,7 +960,7 @@ def ensure_open_bz2(
     :param mode: The read mode, passed to :func:`bz2.open`
     :param open_kwargs: Additional keyword arguments passed to :func:`bz2.open`
 
-    :yields: An open file object
+    :yields: A file object wrapped in a context manager; use this function with ``with``
     """
     _module = Module.from_key(key, ensure_exists=True)
     with _module.ensure_open_bz2(
