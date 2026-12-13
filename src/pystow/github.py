@@ -199,7 +199,7 @@ def get_topics(owner: str, repo: str, *, preview: bool = True, **kwargs: Any) ->
 MAXIMUM_SEARCH_PAGE_SIZE = 100
 
 
-class Owner:
+class Owner(BaseModel):
     """A GitHub owner."""
 
     login: str
@@ -241,11 +241,13 @@ def search_code(
     page_size: int | None = None,
     progress: bool = True,
     inner_progress: bool = True,
+    limit: int | None = None,
 ) -> list[CodeSearchResultItem]:
     """Search GitHub code and materialize the results."""
     return list(
         iter_search_code(
-            query, page_size=page_size, progress=progress, inner_progress=inner_progress
+            query, page_size=page_size, progress=progress, inner_progress=inner_progress,
+            limit=limit
         )
     )
 
@@ -256,6 +258,7 @@ def iter_search_code(
     page_size: int | None = None,
     progress: bool = True,
     inner_progress: bool = True,
+    limit: int | None = None,
 ) -> Iterable[CodeSearchResultItem]:
     """Search GitHub code and iterate over the results."""
     page = 1
@@ -285,7 +288,7 @@ def iter_search_code(
         total=total_pages, unit="page", disable=not progress, desc="Paginating code search results"
     ) as tbar:
         tbar.update(1)
-        while page_size * page < total:
+        while page_size * page < total and (limit is not None or page < limit):
             page += 1
             tbar.update(1)
             res = _search_code_helper(page=page, page_size=page_size, query=query)
