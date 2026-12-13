@@ -6,7 +6,8 @@ from collections.abc import Iterable
 from functools import partial
 from typing import TYPE_CHECKING, Any, Literal, cast
 
-from ratelimit import rate_limited
+from pydantic import BaseModel, AnyHttpUrl
+from ratelimit import rate_limited, sleep_and_retry
 from tqdm import tqdm
 
 from .config_api import get_config
@@ -50,6 +51,7 @@ def get_headers(
         "Accept": "application/vnd.github.mercy-preview+json"
         if preview
         else "application/vnd.github.v3+json",
+        "X-GitHub-Api-Version": "2026-03-10",
     }
     token = get_token(passthrough=token, raise_on_missing=raise_on_missing)
     if token:
@@ -72,6 +74,7 @@ def requests_delete_github(path: str, **kwargs: Any) -> requests.Response:
     return _request_github("DELETE", path, **kwargs)
 
 
+@sleep_and_retry
 @rate_limited(calls=5_000, period=60 * 60)
 def _request_github(
     method: Literal["GET", "POST", "DELETE"],
@@ -191,7 +194,15 @@ def get_topics(owner: str, repo: str, *, preview: bool = True, **kwargs: Any) ->
 
 
 #: Maximum number of records per page in code search
-MAXIMUM_SEARCH_PAGE_SIZE = 40
+MAXIMUM_SEARCH_PAGE_SIZE = 100
+
+
+class CodeSearchResult(BaseModel):
+    """"""
+
+    name: str
+    path: str
+    url: AnyHttpUrl
 
 
 def search_code(
@@ -200,46 +211,59 @@ def search_code(
     page_size: int | None = None,
     progress: bool = True,
     inner_progress: bool = True,
-) -> Iterable[dict[str, Any]]:
-    """Search GitHub code."""
+) -> list[CodeSearchResult]:
+    """Search GitHub code and materialize the results."""
+    return list(iter_search_code(query, page_size=page_size, progress=progress, inner_progress=inner_progress))
+
+
+def iter_search_code(
+    query: str,
+    *,
+    page_size: int | None = None,
+    progress: bool = True,
+    inner_progress: bool = True,
+) -> Iterable[CodeSearchResult]:
+    """Search GitHub code and iterate over the results."""
     page = 1
     if page_size is None:
         page_size = MAXIMUM_SEARCH_PAGE_SIZE
     page_size = min(page_size, MAXIMUM_SEARCH_PAGE_SIZE)
 
-    inner_tqdm = partial(tqdm, disable=not inner_progress, unit="record", leave=False)
+    def _yield_helper(rjs: dict[str, Any]) -> Iterable[CodeSearchResult]:
+        nonlocal page
+        for record in tqdm(rjs['items'], disable=not inner_progress, unit="record", leave=False, desc=f"Page {page}"):
+            yield CodeSearchResult.model_validate(record)
 
     initial_res = _search_code_helper(page_size=page_size, page=page, query=query)
     initial_res.raise_for_status()
     initial_res_json = initial_res.json()
     total = initial_res_json["total_count"]
     total_pages = 1 + (total // page_size)
-    yield from inner_tqdm(initial_res_json["items"], desc="Page 1")
+    yield from _yield_helper(initial_res_json)
 
     with tqdm(
         total=total_pages, unit="page", disable=not progress, desc="Paginating code search results"
     ) as tbar:
         tbar.update(1)
-
         while page_size * page < total:
             page += 1
             tbar.update(1)
             res = _search_code_helper(page=page, page_size=page_size, query=query)
             res.raise_for_status()
             res_json = res.json()
-            yield from inner_tqdm(res_json["items"], desc=f"Page {page}")
+            yield from _yield_helper(res_json)
 
 
+@sleep_and_retry
+@rate_limited(calls=10, period=60)
 def _search_code_helper(page_size: int, page: int, query: str) -> requests.Response:
-    return requests_get_github(
-        "search/code",
-        params={
-            "per_page": page_size,
-            "page": page,
-            "sort": "indexed",
-            "q": query,
-        },
-    )
+    params = {
+        "per_page": page_size,
+        "page": page,
+        "sort": "indexed",
+        "q": query,
+    }
+    return _request_github("GET", "search/code", params=params)
 
 
 def get_contents(owner: str, repo: str, path: str, **kwargs: Any) -> list[dict[str, Any]]:
