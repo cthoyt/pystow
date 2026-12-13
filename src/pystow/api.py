@@ -10,7 +10,6 @@ import typing
 from collections.abc import Generator, Mapping, Sequence
 from contextlib import contextmanager
 from functools import lru_cache
-from io import BytesIO, StringIO
 from pathlib import Path
 from typing import IO, TYPE_CHECKING, Any, Literal, overload
 
@@ -19,6 +18,7 @@ from .impl import Module, VersionHint
 from .utils.download import DownloadKwargs
 
 if TYPE_CHECKING:
+    import sys
     from pathlib import PurePath
 
     import bs4
@@ -27,6 +27,11 @@ if TYPE_CHECKING:
     import pandas as pd
     import rdflib
     import sentence_transformers
+
+    if sys.version_info >= (3, 14):
+        from compression import zstd
+    else:
+        from backports import zstd
 
 __all__ = [
     "DEFAULT_SENTENCE_TRANSFORMER_NAME",
@@ -146,9 +151,9 @@ def open(
     key: str,
     *subkeys: str,
     name: str,
-    mode: Literal["r", "rt", "w", "wt"] = "r",
-    open_kwargs: Mapping[str, Any] | None = None,
-) -> Generator[StringIO]: ...
+    mode: Literal["r", "rt", "w", "wt"] = ...,
+    open_kwargs: Mapping[str, Any] | None = ...,
+) -> Generator[IO[str]]: ...
 
 
 # docstr-coverage:excused `overload`
@@ -159,8 +164,8 @@ def open(
     *subkeys: str,
     name: str,
     mode: Literal["rb", "wb"],
-    open_kwargs: Mapping[str, Any] | None = None,
-) -> Generator[BytesIO]: ...
+    open_kwargs: Mapping[str, Any] | None = ...,
+) -> Generator[IO[bytes]]: ...
 
 
 @contextmanager
@@ -171,7 +176,7 @@ def open(
     mode: Literal["r", "rb", "rt", "w", "wb", "wt"] = "r",
     open_kwargs: Mapping[str, Any] | None = None,
     ensure_exists: bool = False,
-) -> Generator[StringIO | BytesIO]:
+) -> Generator[IO[str] | IO[bytes]]:
     """Open a file.
 
     :param key: The name of the module. No funny characters. The envvar <key>_HOME where
@@ -210,8 +215,8 @@ def open_gz(
     *subkeys: str,
     name: str,
     mode: Literal["r", "w", "rt", "wt"] = ...,
-    open_kwargs: Mapping[str, Any] | None,
-) -> Generator[StringIO]: ...
+    open_kwargs: Mapping[str, Any] | None = ...,
+) -> Generator[IO[str]]: ...
 
 
 # docstr-coverage:excused `overload`
@@ -222,8 +227,8 @@ def open_gz(
     *subkeys: str,
     name: str,
     mode: Literal["rb", "wb"] = ...,
-    open_kwargs: Mapping[str, Any] | None,
-) -> Generator[BytesIO]: ...
+    open_kwargs: Mapping[str, Any] | None = ...,
+) -> Generator[IO[bytes]]: ...
 
 
 @contextmanager
@@ -234,7 +239,7 @@ def open_gz(
     mode: Literal["r", "w", "rt", "wt", "rb", "wb"] = "rb",
     open_kwargs: Mapping[str, Any] | None = None,
     ensure_exists: bool = False,
-) -> Generator[StringIO | BytesIO]:
+) -> Generator[IO[str] | IO[bytes]]:
     """Open a gzipped file that exists already.
 
     :param key: The name of the module. No funny characters. The envvar <key>_HOME where
@@ -472,10 +477,10 @@ def ensure_open(
     url: str,
     name: str | None,
     force: bool,
-    download_kwargs: DownloadKwargs | None,
+    download_kwargs: DownloadKwargs | None = ...,
     mode: Literal["r", "rt", "w", "wt"] = ...,
-    open_kwargs: Mapping[str, Any] | None,
-) -> Generator[StringIO]: ...
+    open_kwargs: Mapping[str, Any] | None = ...,
+) -> Generator[IO[str]]: ...
 
 
 # docstr-coverage:excused `overload`
@@ -487,10 +492,10 @@ def ensure_open(
     url: str,
     name: str | None,
     force: bool,
-    download_kwargs: DownloadKwargs | None,
+    download_kwargs: DownloadKwargs | None = ...,
     mode: Literal["rb", "wb"] = ...,
-    open_kwargs: Mapping[str, Any] | None,
-) -> Generator[BytesIO]: ...
+    open_kwargs: Mapping[str, Any] | None = ...,
+) -> Generator[IO[bytes]]: ...
 
 
 @contextmanager
@@ -503,7 +508,7 @@ def ensure_open(
     download_kwargs: DownloadKwargs | None = None,
     mode: Literal["r", "rt", "w", "wt", "rb", "wb"] = "r",
     open_kwargs: Mapping[str, Any] | None = None,
-) -> Generator[StringIO | BytesIO]:
+) -> Generator[IO[str] | IO[bytes]]:
     """Ensure a file is downloaded and open it.
 
     :param key: The name of the module. No funny characters. The envvar `<key>_HOME`
@@ -633,9 +638,9 @@ def ensure_open_lzma(
     url: str,
     name: str | None,
     force: bool,
-    download_kwargs: DownloadKwargs | None,
-    mode: Literal["r", "w", "rt", "wt"] = "rt",
-    open_kwargs: Mapping[str, Any] | None,
+    download_kwargs: DownloadKwargs | None = ...,
+    mode: Literal["r", "w", "rt", "wt"] = ...,
+    open_kwargs: Mapping[str, Any] | None = ...,
 ) -> Generator[io.TextIOWrapper[lzma.LZMAFile]]: ...
 
 
@@ -648,9 +653,9 @@ def ensure_open_lzma(
     url: str,
     name: str | None,
     force: bool,
-    download_kwargs: DownloadKwargs | None,
+    download_kwargs: DownloadKwargs | None = ...,
     mode: Literal["rb", "wb"] = ...,
-    open_kwargs: Mapping[str, Any] | None,
+    open_kwargs: Mapping[str, Any] | None = ...,
 ) -> Generator[lzma.LZMAFile]: ...
 
 
@@ -697,6 +702,34 @@ def ensure_open_lzma(
         yield yv
 
 
+@overload
+@contextmanager
+def ensure_open_zstd(
+    key: str,
+    *subkeys: str,
+    url: str,
+    name: str | None = ...,
+    force: bool = ...,
+    download_kwargs: DownloadKwargs | None = ...,
+    mode: Literal["rt", "wt"] = ...,
+    open_kwargs: Mapping[str, Any] | None = ...,
+) -> Generator[io.TextIOWrapper[zstd.ZstdFile]]: ...
+
+
+@overload
+@contextmanager
+def ensure_open_zstd(
+    key: str,
+    *subkeys: str,
+    url: str,
+    name: str | None = ...,
+    force: bool = ...,
+    download_kwargs: DownloadKwargs | None = ...,
+    mode: Literal["r", "rb", "w", "wb"] = ...,
+    open_kwargs: Mapping[str, Any] | None = ...,
+) -> Generator[zstd.ZstdFile]: ...
+
+
 @contextmanager
 def ensure_open_zstd(
     key: str,
@@ -707,7 +740,7 @@ def ensure_open_zstd(
     download_kwargs: DownloadKwargs | None = None,
     mode: Literal["r", "rb", "w", "wb", "rt", "wt"] = "rt",
     open_kwargs: Mapping[str, Any] | None = None,
-) -> Generator[io.BufferedIOBase]:
+) -> Generator[zstd.ZstdFile | io.TextIOWrapper[zstd.ZstdFile]]:
     """Ensure a zstd-compressed file is downloaded and open a file inside it.
 
     :param key: The name of the module. No funny characters. The envvar `<key>_HOME`
@@ -749,7 +782,7 @@ def ensure_open_tarfile(
     url: str,
     inner_path: str | PurePath,
     name: str | None = ...,
-    force: bool = False,
+    force: bool = ...,
     download_kwargs: DownloadKwargs | None = ...,
     mode: Literal["rt"] = ...,
     open_kwargs: Mapping[str, Any] | None = ...,
@@ -765,7 +798,7 @@ def ensure_open_tarfile(
     url: str,
     inner_path: str | PurePath,
     name: str | None = ...,
-    force: bool = False,
+    force: bool = ...,
     download_kwargs: DownloadKwargs | None = ...,
     mode: Literal["r", "rb"] = ...,
     open_kwargs: Mapping[str, Any] | None = ...,
@@ -825,12 +858,12 @@ def ensure_open_gz(
     key: str,
     *subkeys: str,
     url: str,
-    name: str | None,
-    force: bool = False,
-    download_kwargs: DownloadKwargs | None,
+    name: str | None = ...,
+    force: bool = ...,
+    download_kwargs: DownloadKwargs | None = ...,
     mode: Literal["r", "w", "rt", "wt"] = ...,
-    open_kwargs: Mapping[str, Any] | None,
-) -> Generator[StringIO]: ...
+    open_kwargs: Mapping[str, Any] | None = ...,
+) -> Generator[IO[str]]: ...
 
 
 # docstr-coverage:excused `overload`
@@ -840,12 +873,12 @@ def ensure_open_gz(
     key: str,
     *subkeys: str,
     url: str,
-    name: str | None = None,
-    force: bool = False,
-    download_kwargs: DownloadKwargs | None = None,
+    name: str | None = ...,
+    force: bool = ...,
+    download_kwargs: DownloadKwargs | None = ...,
     mode: Literal["rb", "wb"] = ...,
-    open_kwargs: Mapping[str, Any] | None = None,
-) -> Generator[BytesIO]: ...
+    open_kwargs: Mapping[str, Any] | None = ...,
+) -> Generator[IO[bytes]]: ...
 
 
 @contextmanager
@@ -858,7 +891,7 @@ def ensure_open_gz(
     download_kwargs: DownloadKwargs | None = None,
     mode: Literal["r", "rb", "w", "wb", "rt", "wt"] = "rb",
     open_kwargs: Mapping[str, Any] | None = None,
-) -> Generator[StringIO | BytesIO]:
+) -> Generator[IO[str] | IO[bytes]]:
     """Ensure a gzipped file is downloaded and open a file inside it.
 
     :param key: The name of the module. No funny characters. The envvar `<key>_HOME`
