@@ -241,13 +241,16 @@ def search_code(
     page_size: int | None = None,
     progress: bool = True,
     inner_progress: bool = True,
-    limit: int | None = None,
+    page_limit: int | None = None,
 ) -> list[CodeSearchResultItem]:
     """Search GitHub code and materialize the results."""
     return list(
         iter_search_code(
-            query, page_size=page_size, progress=progress, inner_progress=inner_progress,
-            limit=limit
+            query,
+            page_size=page_size,
+            progress=progress,
+            inner_progress=inner_progress,
+            page_limit=page_limit,
         )
     )
 
@@ -258,7 +261,7 @@ def iter_search_code(
     page_size: int | None = None,
     progress: bool = True,
     inner_progress: bool = True,
-    limit: int | None = None,
+    page_limit: int | None = None,
 ) -> Iterable[CodeSearchResultItem]:
     """Search GitHub code and iterate over the results."""
     page = 1
@@ -288,7 +291,7 @@ def iter_search_code(
         total=total_pages, unit="page", disable=not progress, desc="Paginating code search results"
     ) as tbar:
         tbar.update(1)
-        while page_size * page < total and (limit is not None or page < limit):
+        while page_size * page < total and (page_limit is None or page < page_limit):
             page += 1
             tbar.update(1)
             res = _search_code_helper(page=page, page_size=page_size, query=query)
