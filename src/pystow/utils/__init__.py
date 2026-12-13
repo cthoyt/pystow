@@ -913,7 +913,8 @@ def write_rdflib(
     :param path: The path to the RDF file
     :param format: The format to write the RDF to. Defaults to ttl
     :param base: The base IRI for formats that support it
-    :param kwargs: Additional keyword arguments to pass to :func:`rdflib.Graph.serialize`
+    :param kwargs: Additional keyword arguments to pass to
+        :func:`rdflib.Graph.serialize`
     """
     with safe_open(path, representation="binary", operation="write") as file:
         graph.serialize(file, format=format or "ttl", base=base, **kwargs)

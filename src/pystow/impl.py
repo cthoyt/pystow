@@ -67,6 +67,13 @@ logger = logging.getLogger(__name__)
 #: `version` argument of Module.join, Module.ensure, etc.
 VersionHint: TypeAlias = str | Callable[[], str | None] | None
 
+ModeDefault = Literal["r", "w"]
+ModeText = Literal["rt", "wt"]
+ModeTextWithDefault = ModeText | ModeDefault
+ModeBinary = Literal["rb", "wb"]
+ModeBinaryWithDefault = ModeBinary | ModeDefault
+Mode = Literal["r", "rt", "w", "wt", "rb", "wb"]
+
 
 class Module:
     """The class wrapping the directory lookup implementation."""
@@ -167,15 +174,19 @@ class Module:
             The following example describes how to store the versioned data from the
             Rhea database for biologically relevant chemical reactions.
 
-            .. code-block::
+            .. code-block:: python
 
                 import pystow
                 import requests
 
+
                 def get_rhea_version() -> str:
-                    res = requests.get("https://ftp.expasy.org/databases/rhea/rhea-release.properties")
+                    res = requests.get(
+                        "https://ftp.expasy.org/databases/rhea/rhea-release.properties"
+                    )
                     _, _, version = res.text.splitlines()[0].partition("=")
                     return version
+
 
                 # Assume you want to download the data from
                 # ftp://ftp.expasy.org/databases/rhea/rdf/rhea.rdf.gz, make a path
@@ -303,7 +314,7 @@ class Module:
         version: VersionHint = None,
         force: bool = False,
         download_kwargs: DownloadKwargs | None = None,
-        mode: Literal["r", "rt", "w", "wt", "rb", "wb"] = "r",
+        mode: Mode = "r",
         open_kwargs: Mapping[str, Any] | None = None,
         beautiful_soup_kwargs: Mapping[str, Any] | None = None,
     ) -> bs4.BeautifulSoup:
@@ -481,7 +492,7 @@ class Module:
         version: VersionHint = ...,
         force: bool = ...,
         download_kwargs: DownloadKwargs | None = ...,
-        mode: Literal["r", "rt", "w", "wt"] = ...,
+        mode: ModeTextWithDefault = ...,
         open_kwargs: Mapping[str, Any] | None = ...,
     ) -> Generator[IO[str]]: ...
 
@@ -496,7 +507,7 @@ class Module:
         version: VersionHint = ...,
         force: bool = ...,
         download_kwargs: DownloadKwargs | None = ...,
-        mode: Literal["rb", "wb"] = ...,
+        mode: ModeBinary = ...,
         open_kwargs: Mapping[str, Any] | None = ...,
     ) -> Generator[IO[bytes]]: ...
 
@@ -509,7 +520,7 @@ class Module:
         version: VersionHint = None,
         force: bool = False,
         download_kwargs: DownloadKwargs | None = None,
-        mode: Literal["r", "rt", "w", "wt", "rb", "wb"] = "r",
+        mode: Mode = "r",
         open_kwargs: Mapping[str, Any] | None = None,
     ) -> Generator[IO[str] | IO[bytes]]:
         """Ensure a file is downloaded and open it.
@@ -528,7 +539,8 @@ class Module:
         :param mode: The read mode, passed to :func:`open`
         :param open_kwargs: Additional keyword arguments passed to :func:`open`
 
-        :yields: An open file object
+        :yields: A file object wrapped in a context manager; use this function with
+            ``with``
         """
         path = self.ensure(
             *subkeys,
@@ -544,9 +556,7 @@ class Module:
             yield file
 
     @staticmethod
-    def _raise_for_mode_ensure_mismatch(
-        mode: Literal["r", "rt", "w", "wt", "wb", "rb"], ensure_exists: bool
-    ) -> None:
+    def _raise_for_mode_ensure_mismatch(mode: Mode, ensure_exists: bool) -> None:
         """Raise an exception for a mismatch between the mode and the ensure status.
 
         :param mode: The file opening mode
@@ -572,7 +582,7 @@ class Module:
         self,
         *subkeys: str,
         name: str,
-        mode: Literal["r", "rt", "w", "wt"] = ...,
+        mode: ModeTextWithDefault = ...,
         open_kwargs: Mapping[str, Any] | None = ...,
         ensure_exists: bool = ...,
     ) -> Generator[IO[str]]: ...
@@ -584,7 +594,7 @@ class Module:
         self,
         *subkeys: str,
         name: str,
-        mode: Literal["rb", "wb"] = ...,
+        mode: ModeBinary = ...,
         open_kwargs: Mapping[str, Any] | None = ...,
         ensure_exists: bool = ...,
     ) -> Generator[IO[bytes]]: ...
@@ -594,7 +604,7 @@ class Module:
         self,
         *subkeys: str,
         name: str,
-        mode: Literal["r", "rt", "w", "wt", "rb", "wb"] = "r",
+        mode: Mode = "r",
         open_kwargs: Mapping[str, Any] | None = None,
         ensure_exists: bool = False,
     ) -> Generator[IO[str] | IO[bytes]]:
@@ -608,7 +618,8 @@ class Module:
         :param ensure_exists: Should the directory the file is in be made? Set to true
             on write operations.
 
-        :yields: An open file object.
+        :yields: A file object wrapped in a context manager; use this function with
+            ``with``
 
         This function should be called inside a context manager like in the following
 
@@ -633,7 +644,7 @@ class Module:
         self,
         *subkeys: str,
         name: str,
-        mode: Literal["r", "w", "rt", "wt"] = ...,
+        mode: ModeTextWithDefault = ...,
         open_kwargs: Mapping[str, Any] | None = ...,
         ensure_exists: bool = ...,
     ) -> Generator[IO[str]]: ...
@@ -645,7 +656,7 @@ class Module:
         self,
         *subkeys: str,
         name: str,
-        mode: Literal["rb", "wb"] = ...,
+        mode: ModeBinary = ...,
         open_kwargs: Mapping[str, Any] | None = ...,
         ensure_exists: bool = ...,
     ) -> Generator[IO[bytes]]: ...
@@ -655,7 +666,7 @@ class Module:
         self,
         *subkeys: str,
         name: str,
-        mode: Literal["r", "w", "rt", "wt", "rb", "wb"] = "rb",
+        mode: Mode = "rb",
         open_kwargs: Mapping[str, Any] | None = None,
         ensure_exists: bool = False,
     ) -> Generator[IO[str] | IO[bytes]]:
@@ -687,7 +698,7 @@ class Module:
         name: str | None,
         force: bool,
         download_kwargs: DownloadKwargs | None = ...,
-        mode: Literal["r", "w", "rt", "wt"] = ...,
+        mode: ModeTextWithDefault = ...,
         open_kwargs: Mapping[str, Any] | None = ...,
     ) -> Generator[io.TextIOWrapper[lzma.LZMAFile]]: ...
 
@@ -701,7 +712,7 @@ class Module:
         name: str | None,
         force: bool,
         download_kwargs: DownloadKwargs | None = ...,
-        mode: Literal["rb", "wb"] = ...,
+        mode: ModeBinary = ...,
         open_kwargs: Mapping[str, Any] | None = ...,
     ) -> Generator[lzma.LZMAFile]: ...
 
@@ -713,7 +724,7 @@ class Module:
         name: str | None = None,
         force: bool = False,
         download_kwargs: DownloadKwargs | None = None,
-        mode: Literal["r", "rb", "w", "wb", "rt", "wt"] = "rt",
+        mode: Mode = "rt",
         open_kwargs: Mapping[str, Any] | None = None,
     ) -> Generator[lzma.LZMAFile | io.TextIOWrapper[lzma.LZMAFile]]:
         """Ensure a LZMA-compressed file is downloaded and open a file inside it.
@@ -749,7 +760,7 @@ class Module:
         name: str | None = ...,
         force: bool = ...,
         download_kwargs: DownloadKwargs | None = ...,
-        mode: Literal["r", "rb", "w", "wb"] = ...,
+        mode: ModeBinaryWithDefault = ...,
         open_kwargs: Mapping[str, Any] | None = ...,
     ) -> Generator[zstd.ZstdFile]: ...
 
@@ -762,7 +773,7 @@ class Module:
         name: str | None = ...,
         force: bool = ...,
         download_kwargs: DownloadKwargs | None = ...,
-        mode: Literal["rt", "wt"] = ...,
+        mode: ModeText = ...,
         open_kwargs: Mapping[str, Any] | None = ...,
     ) -> Generator[io.TextIOWrapper[zstd.ZstdFile]]: ...
 
@@ -774,7 +785,7 @@ class Module:
         name: str | None = None,
         force: bool = False,
         download_kwargs: DownloadKwargs | None = None,
-        mode: Literal["r", "rb", "w", "wb", "rt", "wt"] = "rt",
+        mode: Mode = "rt",
         open_kwargs: Mapping[str, Any] | None = None,
     ) -> Generator[zstd.ZstdFile | io.TextIOWrapper[zstd.ZstdFile]]:
         """Ensure a zSTD-compressed file is downloaded and open a file inside it.
@@ -967,7 +978,7 @@ class Module:
         name: str | None,
         force: bool,
         download_kwargs: DownloadKwargs | None = ...,
-        mode: Literal["r", "w", "rt", "wt"] = ...,
+        mode: ModeTextWithDefault = ...,
         open_kwargs: Mapping[str, Any] | None = ...,
     ) -> Generator[IO[str]]: ...
 
@@ -981,7 +992,7 @@ class Module:
         name: str | None,
         force: bool,
         download_kwargs: DownloadKwargs | None = ...,
-        mode: Literal["rb", "wb"] = ...,
+        mode: ModeBinary = ...,
         open_kwargs: Mapping[str, Any] | None = ...,
     ) -> Generator[IO[bytes]]: ...
 
@@ -994,7 +1005,7 @@ class Module:
         force: bool = False,
         version: VersionHint = None,
         download_kwargs: DownloadKwargs | None = None,
-        mode: Literal["r", "rb", "w", "wb", "rt", "wt"] = "rb",
+        mode: Mode = "rb",
         open_kwargs: Mapping[str, Any] | None = None,
     ) -> Generator[IO[str] | IO[bytes]]:
         """Ensure a gzipped file is downloaded and open a file inside it.
@@ -1856,7 +1867,7 @@ class Module:
         :param name: The name of the file to open
         :param obj: The object to dump
         :param format: The format to dump in
-        :param serialize_kwargs: Keyword arguments to through to
+        :param serialize_kwargs: Keyword arguments to pass through to
             :func:`rdflib.Graph.serialize`.
         """
         path = self.join(*subkeys, name=name, ensure_exists=False)
@@ -1959,10 +1970,15 @@ class Module:
 
         :yields: An instance of :class:`sqlite3.Connection` from :func:`sqlite3.connect`
 
-        Example usage: >>> import pystow >>> import pandas as pd >>> url =
-        "https://s3.amazonaws.com/bbop-sqlite/obi.db" >>> sql = "SELECT * FROM
-        entailed_edge LIMIT 10" >>> module = pystow.module("test") >>> with
-        module.ensure_open_sqlite(url=url) as conn: >>> df = pd.read_sql(sql, conn)
+        Example usage:
+
+        >>> import pystow
+        >>> import pandas as pd
+        >>> url = "https://s3.amazonaws.com/bbop-sqlite/obi.db"
+        >>> sql = "SELECT * FROM entailed_edge LIMIT 10"
+        >>> module = pystow.module("test")
+        >>> with module.ensure_open_sqlite(url=url) as conn:
+        ...     df = pd.read_sql(sql, conn)
         """
         path = self.ensure(
             *subkeys, url=url, name=name, force=force, download_kwargs=download_kwargs
@@ -1996,10 +2012,15 @@ class Module:
 
         :yields: An instance of :class:`sqlite3.Connection` from :func:`sqlite3.connect`
 
-        Example usage: >>> import pystow >>> import pandas as pd >>> url =
-        "https://s3.amazonaws.com/bbop-sqlite/hp.db.gz" >>> module =
-        pystow.module("test") >>> sql = "SELECT * FROM entailed_edge LIMIT 10" >>> with
-        module.ensure_open_sqlite_gz(url=url) as conn: >>> df = pd.read_sql(sql, conn)
+        Example usage:
+
+        >>> import pystow
+        >>> import pandas as pd
+        >>> url = "https://s3.amazonaws.com/bbop-sqlite/hp.db.gz"
+        >>> module = pystow.module("test")
+        >>> sql = "SELECT * FROM entailed_edge LIMIT 10"
+        >>> with module.ensure_open_sqlite_gz(url=url) as conn:
+        ...     df = pd.read_sql(sql, conn)
         """
         path = self.ensure_gunzip(
             *subkeys, url=url, name=name, force=force, download_kwargs=download_kwargs
