@@ -1013,12 +1013,13 @@ def ensure_csv(
 
     Example usage:
 
-    ::
+    .. code-block:: python
 
-        >>> import pystow
-        >>> import pandas as pd
-        >>> url = "https://raw.githubusercontent.com/pykeen/pykeen/master/src/pykeen/datasets/nations/test.txt"
-        >>> df: pd.DataFrame = pystow.ensure_csv("pykeen", "datasets", "nations", url=url)
+        import pystow
+        import pandas as pd
+
+        url = "https://raw.githubusercontent.com/pykeen/pykeen/master/src/pykeen/datasets/nations/test.txt"
+        df: pd.DataFrame = pystow.ensure_csv("pykeen", "datasets", "nations", url=url)
     """
     _module = Module.from_key(key, ensure_exists=True)
     return _module.ensure_csv(
@@ -1051,13 +1052,14 @@ def load_df(
 
     Example usage:
 
-    ::
+    .. code-block:: python
 
-        >>> import pystow
-        >>> import pandas as pd
-        >>> url = "https://raw.githubusercontent.com/pykeen/pykeen/master/src/pykeen/datasets/nations/test.txt"
-        >>> pystow.ensure_csv("pykeen", "datasets", "nations", url=url)
-        >>> df: pd.DataFrame = pystow.load_df("pykeen", "datasets", "nations", name="test.txt")
+        import pystow
+        import pandas as pd
+
+        url = "https://raw.githubusercontent.com/pykeen/pykeen/master/src/pykeen/datasets/nations/test.txt"
+        pystow.ensure_csv("pykeen", "datasets", "nations", url=url)
+        df: pd.DataFrame = pystow.load_df("pykeen", "datasets", "nations", name="test.txt")
     """
     _module = Module.from_key(key, ensure_exists=True)
     return _module.load_df(
@@ -1172,11 +1174,12 @@ def ensure_json(
 
     Example usage:
 
-    ::
+    .. code-block:: python
 
-        >>> import pystow
-        >>> url = "https://maayanlab.cloud/CREEDS/download/single_gene_perturbations-v1.0.json"
-        >>> perturbations = pystow.ensure_json("bio", "creeds", "1.0", url=url)
+        import pystow
+
+        url = "https://maayanlab.cloud/CREEDS/download/single_gene_perturbations-v1.0.json"
+        perturbations = pystow.ensure_json("bio", "creeds", "1.0", url=url)
     """
     _module = Module.from_key(key, ensure_exists=True)
     return _module.ensure_json(
@@ -1223,11 +1226,12 @@ def ensure_json_bz2(
 
     Example usage:
 
-    ::
+    .. code-block:: python
 
-        >>> import pystow
-        >>> url = "https://github.com/hetio/hetionet/raw/master/hetnet/json/hetionet-v1.0.json.bz2"
-        >>> hetionet = pystow.ensure_json_bz2("bio", "hetionet", "1.0", url=url)
+        import pystow
+
+        url = "https://github.com/hetio/hetionet/raw/master/hetnet/json/hetionet-v1.0.json.bz2"
+        hetionet = pystow.ensure_json_bz2("bio", "hetionet", "1.0", url=url)
     """
     _module = Module.from_key(key, ensure_exists=True)
     return _module.ensure_json_bz2(
@@ -2069,10 +2073,17 @@ def ensure_open_sqlite_gz(
 
     :yields: An instance of :class:`sqlite3.Connection` from :func:`sqlite3.connect`
 
-    Example usage: >>> import pystow >>> import pandas as pd >>> url =
-    "https://s3.amazonaws.com/bbop-sqlite/hp.db.gz" >>> sql = "SELECT * FROM
-    entailed_edge LIMIT 10" >>> with pystow.ensure_open_sqlite_gz("test", url=url) as
-    conn: >>> df = pd.read_sql(sql, conn)
+    Example usage:
+
+    .. code-block:: python
+
+        import pystow
+        import pandas as pd
+
+        url = "https://s3.amazonaws.com/bbop-sqlite/hp.db.gz"
+        sql = "SELECT * FROM entailed_edge LIMIT 10"
+        with pystow.ensure_open_sqlite_gz("test", url=url) as conn:
+            df = pd.read_sql(sql, conn)
     """
     _module = Module.from_key(key, ensure_exists=True)
     with _module.ensure_open_sqlite_gz(
@@ -2131,7 +2142,7 @@ def get_sentence_transformer(
     if name is None:
         name = DEFAULT_SENTENCE_TRANSFORMER_NAME
     elif not isinstance(name, str):
-        # allow a pre-loaded model to go through
+        # allow a preloaded model to go through
         return name
 
     directory = join("sentence-transformers", name)
