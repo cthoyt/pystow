@@ -710,6 +710,7 @@ def ensure_open_lzma(
         yield yv
 
 
+# docstr-coverage:excused `overload`
 @overload
 @contextmanager
 def ensure_open_zstd(
@@ -724,6 +725,7 @@ def ensure_open_zstd(
 ) -> Generator[io.TextIOWrapper[zstd.ZstdFile]]: ...
 
 
+# docstr-coverage:excused `overload`
 @overload
 @contextmanager
 def ensure_open_zstd(

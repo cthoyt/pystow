@@ -760,6 +760,7 @@ class Module:
         with lzma.open(path, **open_kwargs) as file:
             yield file
 
+    # docstr-coverage:excused `overload`
     @overload
     @contextmanager
     def ensure_open_zstd(
@@ -773,6 +774,7 @@ class Module:
         open_kwargs: Mapping[str, Any] | None = ...,
     ) -> Generator[zstd.ZstdFile]: ...
 
+    # docstr-coverage:excused `overload`
     @overload
     @contextmanager
     def ensure_open_zstd(
