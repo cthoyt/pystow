@@ -3,10 +3,9 @@
 from __future__ import annotations
 
 from collections.abc import Iterable
-from functools import partial
 from typing import TYPE_CHECKING, Any, Literal, cast
 
-from pydantic import BaseModel, AnyHttpUrl
+from pydantic import AnyHttpUrl, BaseModel
 from ratelimit import rate_limited, sleep_and_retry
 from tqdm import tqdm
 
@@ -18,6 +17,9 @@ if TYPE_CHECKING:
 
 __all__ = [
     "MAXIMUM_SEARCH_PAGE_SIZE",
+    "CodeSearchResultItem",
+    "Owner",
+    "Repository",
     "delete_branch",
     "get_contents",
     "get_contributions",
@@ -197,12 +199,40 @@ def get_topics(owner: str, repo: str, *, preview: bool = True, **kwargs: Any) ->
 MAXIMUM_SEARCH_PAGE_SIZE = 100
 
 
-class CodeSearchResult(BaseModel):
-    """"""
+class Owner:
+    """A GitHub owner."""
+
+    login: str
+    id: int
+    node_id: str
+    avatar_url: AnyHttpUrl
+
+
+class Repository(BaseModel):
+    """A GitHub repository."""
+
+    id: int
+    node_id: str
+    name: str
+    full_name: str
+    owner: Owner
+    private: bool
+    html_url: AnyHttpUrl
+    description: str
+    fork: bool
+    url: AnyHttpUrl
+
+
+class CodeSearchResultItem(BaseModel):
+    """A GitHub code search result item."""
 
     name: str
     path: str
+    sha: str
     url: AnyHttpUrl
+    git_url: AnyHttpUrl
+    html_url: AnyHttpUrl
+    repository: Repository
 
 
 def search_code(
@@ -211,9 +241,13 @@ def search_code(
     page_size: int | None = None,
     progress: bool = True,
     inner_progress: bool = True,
-) -> list[CodeSearchResult]:
+) -> list[CodeSearchResultItem]:
     """Search GitHub code and materialize the results."""
-    return list(iter_search_code(query, page_size=page_size, progress=progress, inner_progress=inner_progress))
+    return list(
+        iter_search_code(
+            query, page_size=page_size, progress=progress, inner_progress=inner_progress
+        )
+    )
 
 
 def iter_search_code(
@@ -222,17 +256,23 @@ def iter_search_code(
     page_size: int | None = None,
     progress: bool = True,
     inner_progress: bool = True,
-) -> Iterable[CodeSearchResult]:
+) -> Iterable[CodeSearchResultItem]:
     """Search GitHub code and iterate over the results."""
     page = 1
     if page_size is None:
         page_size = MAXIMUM_SEARCH_PAGE_SIZE
     page_size = min(page_size, MAXIMUM_SEARCH_PAGE_SIZE)
 
-    def _yield_helper(rjs: dict[str, Any]) -> Iterable[CodeSearchResult]:
+    def _yield_helper(response_json_: dict[str, Any]) -> Iterable[CodeSearchResultItem]:
         nonlocal page
-        for record in tqdm(rjs['items'], disable=not inner_progress, unit="record", leave=False, desc=f"Page {page}"):
-            yield CodeSearchResult.model_validate(record)
+        for record in tqdm(
+            response_json_["items"],
+            disable=not inner_progress,
+            unit="record",
+            leave=False,
+            desc=f"Page {page}",
+        ):
+            yield CodeSearchResultItem.model_validate(record)
 
     initial_res = _search_code_helper(page_size=page_size, page=page, query=query)
     initial_res.raise_for_status()

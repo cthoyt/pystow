@@ -11,5 +11,8 @@ class TestGitHub(unittest.TestCase):
 
     def test_search_code(self) -> None:
         """Test searching code."""
-        results = search_code('"from curies import Converter, get_flask_blueprint, get_obo_converter"')
+        results = search_code(
+            '"from curies import Converter, get_flask_blueprint, get_obo_converter"'
+        )
         self.assertNotEqual(0, len(results))
+        self.assertIn("src/curies/resolver_service.py", {result.path for result in results})
