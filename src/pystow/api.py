@@ -595,7 +595,7 @@ def ensure_open_zip(
     mode: Mode = "r",
     zipfile_kwargs: Mapping[str, Any] | None = None,
     open_kwargs: Mapping[str, Any] | None = None,
-) -> Generator[IO[str]] | Generator[IO[bytes]]:
+) -> Generator[IO[str] | IO[bytes]]:
     """Ensure a file is downloaded then open it with :mod:`zipfile`.
 
     :param key: The name of the module. No funny characters. The envvar `<key>_HOME`
@@ -824,7 +824,7 @@ def ensure_open_tarfile(
     download_kwargs: DownloadKwargs | None = None,
     mode: Literal["r", "rb", "rt"] = "r",
     open_kwargs: Mapping[str, Any] | None = None,
-) -> Generator[IO[str]] | Generator[typing.IO[bytes]]:
+) -> Generator[IO[str] | IO[bytes]]:
     """Ensure a tar file is downloaded and open a file inside it.
 
     :param key: The name of the module. No funny characters. The envvar `<key>_HOME`
