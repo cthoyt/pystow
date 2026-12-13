@@ -57,6 +57,12 @@ if TYPE_CHECKING:
         from backports import zstd
 
 __all__ = [
+    "Mode",
+    "ModeBinary",
+    "ModeBinaryWithDefault",
+    "ModeDefault",
+    "ModeText",
+    "ModeTextWithDefault",
     "Module",
     "VersionHint",
 ]
@@ -67,12 +73,13 @@ logger = logging.getLogger(__name__)
 #: `version` argument of Module.join, Module.ensure, etc.
 VersionHint: TypeAlias = str | Callable[[], str | None] | None
 
-ModeDefault = Literal["r", "w"]
-ModeText = Literal["rt", "wt"]
-ModeTextWithDefault = ModeText | ModeDefault
-ModeBinary = Literal["rb", "wb"]
-ModeBinaryWithDefault = ModeBinary | ModeDefault
-Mode = Literal["r", "rt", "w", "wt", "rb", "wb"]
+
+ModeDefault: TypeAlias = Literal["r", "w"]
+ModeText: TypeAlias = Literal["rt", "wt"]
+ModeTextWithDefault: TypeAlias = ModeText | ModeDefault
+ModeBinary: TypeAlias = Literal["rb", "wb"]
+ModeBinaryWithDefault: TypeAlias = ModeBinary | ModeDefault
+Mode: TypeAlias = Literal["r", "rt", "w", "wt", "rb", "wb"]
 
 
 class Module:
