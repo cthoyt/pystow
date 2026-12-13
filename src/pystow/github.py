@@ -218,9 +218,9 @@ class Repository(BaseModel):
     owner: Owner
     private: bool
     html_url: AnyHttpUrl
-    description: str
     fork: bool
     url: AnyHttpUrl
+    description: str | None = None
 
 
 class CodeSearchResultItem(BaseModel):
