@@ -1986,13 +1986,16 @@ class Module:
 
         Example usage:
 
-        >>> import pystow
-        >>> import pandas as pd
-        >>> url = "https://s3.amazonaws.com/bbop-sqlite/obi.db"
-        >>> sql = "SELECT * FROM entailed_edge LIMIT 10"
-        >>> module = pystow.module("test")
-        >>> with module.ensure_open_sqlite(url=url) as conn:
-        ...     df = pd.read_sql(sql, conn)
+        .. code-block:: python
+
+            import pystow
+            import pandas as pd
+
+            url = "https://s3.amazonaws.com/bbop-sqlite/obi.db"
+            sql = "SELECT * FROM entailed_edge LIMIT 10"
+            module = pystow.module("test")
+            with module.ensure_open_sqlite(url=url) as conn:
+                df = pd.read_sql(sql, conn)
         """
         path = self.ensure(
             *subkeys, url=url, name=name, force=force, download_kwargs=download_kwargs
@@ -2028,13 +2031,16 @@ class Module:
 
         Example usage:
 
-        >>> import pystow
-        >>> import pandas as pd
-        >>> url = "https://s3.amazonaws.com/bbop-sqlite/hp.db.gz"
-        >>> module = pystow.module("test")
-        >>> sql = "SELECT * FROM entailed_edge LIMIT 10"
-        >>> with module.ensure_open_sqlite_gz(url=url) as conn:
-        ...     df = pd.read_sql(sql, conn)
+        .. code-block:: python
+
+            import pystow
+            import pandas as pd
+
+            url = "https://s3.amazonaws.com/bbop-sqlite/hp.db.gz"
+            module = pystow.module("test")
+            sql = "SELECT * FROM entailed_edge LIMIT 10"
+            with module.ensure_open_sqlite_gz(url=url) as conn:
+                df = pd.read_sql(sql, conn)
         """
         path = self.ensure_gunzip(
             *subkeys, url=url, name=name, force=force, download_kwargs=download_kwargs
