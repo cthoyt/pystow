@@ -133,6 +133,9 @@ source = [
 omit = [
     "tests/*",
     "docs/*",
+    "src/pystow/version.py",
+    "src/pystow/__main__.py",
+    "src/pystow/cli.py",
 ]
 
 [tool.coverage.paths]
