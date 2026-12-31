@@ -90,6 +90,14 @@ def use_appdirs() -> bool:
     return os.getenv(PYSTOW_USE_APPDIRS) in {"true", "True"}
 
 
+def _get_user_data_dir(appname: str | None = None) -> Path:
+    try:
+        from platformdirs import user_data_dir
+    except ImportError:
+        from appdirs import user_data_dir  # type:ignore[no-redef]
+    return Path(user_data_dir(appname=appname))
+
+
 def get_home(ensure_exists: bool = True) -> Path:
     """Get the PyStow home directory.
 
@@ -104,12 +112,7 @@ def get_home(ensure_exists: bool = True) -> Path:
            returned by :func:`get_name`.
     """
     if use_appdirs():
-        try:
-            from platformdirs import user_data_dir
-        except ImportError:
-            from appdirs import user_data_dir
-
-        default = Path(user_data_dir())
+        default = _get_user_data_dir()
     else:
         default = Path.home() / get_name()
     return getenv_path(PYSTOW_HOME_ENVVAR, default, ensure_exists=ensure_exists)
@@ -131,12 +134,7 @@ def get_base(key: str, ensure_exists: bool = True) -> Path:
         raise ValueError(f"The module should not have a dot in it: {key}")
     envvar = f"{key.upper()}_HOME"
     if use_appdirs():
-        try:
-            from platformdirs import user_data_dir
-        except ImportError:
-            from appdirs import user_data_dir
-
-        default = Path(user_data_dir(appname=key))
+        default = _get_user_data_dir(appname=key)
     else:
         default = get_home(ensure_exists=False) / key
     return getenv_path(envvar, default, ensure_exists=ensure_exists)
