@@ -440,8 +440,15 @@ class Module:
         if unzipped_path.is_dir() and not force:
             return unzipped_path
         unzipped_path.mkdir(exist_ok=True, parents=True)
+        extract_kwargs = {} if extract_kwargs is None else dict(extract_kwargs)
+        # see https://docs.python.org/3/library/tarfile.html#tarfile-extraction-filter
+        # and https://docs.python.org/3/library/tarfile.html#supporting-older-python-versions
+        # the following lines setting the default filter can be removed after setting
+        # minimum version to 3.14
+        if hasattr(tarfile, "data_filter"):
+            extract_kwargs.setdefault("filter", "data")
         with tarfile.open(path) as tar_file:
-            tar_file.extractall(unzipped_path, **(extract_kwargs or {}))  # noqa:S202
+            tar_file.extractall(unzipped_path, **extract_kwargs)  # noqa:S202
         return unzipped_path
 
     def ensure_gunzip(
