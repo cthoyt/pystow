@@ -5,7 +5,7 @@ from __future__ import annotations
 import contextlib
 import os
 import tempfile
-from collections.abc import Iterator
+from collections.abc import Generator
 from pathlib import Path
 
 from ..constants import (
@@ -39,7 +39,7 @@ def mkdir(path: Path, ensure_exists: bool = True) -> None:
 
 
 @contextlib.contextmanager
-def mock_envvar(envvar: str, value: str) -> Iterator[None]:
+def mock_envvar(envvar: str, value: str) -> Generator[None]:
     """Mock the environment variable then delete it after the test is over.
 
     :param envvar: The environment variable to mock
@@ -58,7 +58,7 @@ def mock_envvar(envvar: str, value: str) -> Iterator[None]:
 
 
 @contextlib.contextmanager
-def mock_home() -> Iterator[Path]:
+def mock_home() -> Generator[Path]:
     """Mock the PyStow home environment variable, yields the directory name.
 
     :yield: The path to the temporary directory.
