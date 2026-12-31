@@ -1680,7 +1680,7 @@ class Module:
         from lxml import etree
 
         with self.open(*subkeys, mode="r", name=name, ensure_exists=False) as file:
-            return etree.parse(file, **(parse_kwargs or {}))
+            return etree.parse(file, **(parse_kwargs or {}))  # type:ignore[no-any-return]
 
     def dump_xml(
         self,
