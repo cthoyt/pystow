@@ -201,11 +201,11 @@ def build_graph_cache(
     np.cumsum(forward_indices_pointer, out=forward_indices_pointer)
     np.cumsum(reverse_indices_pointer, out=reverse_indices_pointer)
 
-    forward_indices = np.memmap(  # type:ignore[call-overload]
-        paths.forward_indices, dtype=np.int32, mode="w+", shape=(forward_indices_pointer[-1],)
+    forward_indices = np.memmap(
+        paths.forward_indices, dtype=np.int32, mode="w+", shape=(int(forward_indices_pointer[-1]),)
     )
-    reverse_indices = np.memmap(  # type:ignore[call-overload]
-        paths.reverse_indices, dtype=np.int32, mode="w+", shape=(reverse_indices_pointer[-1],)
+    reverse_indices = np.memmap(
+        paths.reverse_indices, dtype=np.int32, mode="w+", shape=(int(reverse_indices_pointer[-1]),)
     )
 
     forward_cursor = forward_indices_pointer.copy()
