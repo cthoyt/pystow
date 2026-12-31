@@ -94,7 +94,7 @@ def _get_user_data_dir(appname: str | None = None) -> Path:
     try:
         from platformdirs import user_data_dir
     except ImportError:
-        from appdirs import user_data_dir  # type:ignore[no-redef]
+        from appdirs import user_data_dir
     return Path(user_data_dir(appname=appname))
 
 
