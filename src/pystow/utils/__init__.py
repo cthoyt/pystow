@@ -674,9 +674,7 @@ def write_zipfile_xml(
         file.write(etree.tostring(element_tree, **kwargs))
 
 
-def read_xml(
-    source: Source, /, *, open_kwargs: dict[str, Any] | None = None, **kwargs: Any
-) -> lxml.etree.ElementTree:
+def read_xml(source: Source, /, **kwargs: Any) -> lxml.etree.ElementTree:
     """Read an XML element tree.
 
     :param source: The path to or a file-like object representing an XML file
