@@ -62,6 +62,9 @@ class GraphCachePaths:
 class SingleGraphCache:
     """A tool for a one-directional graph."""
 
+    indices_pointers: np.memmap[tuple[int, ...], np.dtype[np.int64]]
+    indices: np.memmap[tuple[int, ...], np.dtype[np.int32]]
+
     def __init__(
         self,
         index_pointer_path: Path,
@@ -86,7 +89,7 @@ class SingleGraphCache:
             return []
 
     def _get_edges(self, node: int) -> Collection[int]:
-        return self.indices[self.indices_pointers[node] : self.indices_pointers[node + 1]]  # type:ignore[no-any-return]
+        return self.indices[self.indices_pointers[node] : self.indices_pointers[node + 1]]
 
 
 class GraphCache:
