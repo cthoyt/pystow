@@ -685,7 +685,7 @@ def read_xml(source: Source, /, **kwargs: Any) -> lxml.etree.ElementTree:
     from lxml import etree
 
     with safe_open(source, representation="binary") as file:
-        return etree.parse(file, **kwargs)
+        return etree.parse(file, **kwargs)  # type:ignore[no-any-return]
 
 
 def get_xml_root(source: Source, /, **kwargs: Any) -> lxml.etree.Element:
@@ -721,7 +721,7 @@ def read_zipfile_xml(
     from lxml import etree
 
     with open_zipfile(path, inner_path, operation="read", representation="binary") as file:
-        return etree.parse(file, **kwargs)
+        return etree.parse(file, **kwargs)  # type:ignore[no-any-return]
 
 
 def write_zipfile_np(
@@ -863,7 +863,7 @@ def read_tarfile_xml(
     from lxml import etree
 
     with open_tarfile(path, inner_path) as file:
-        return etree.parse(file, **kwargs)
+        return etree.parse(file, **kwargs)  # type:ignore[no-any-return]
 
 
 def read_rdf(source: Source, /, **kwargs: Any) -> rdflib.Graph:
