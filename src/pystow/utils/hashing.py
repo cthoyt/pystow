@@ -26,12 +26,16 @@ logger = logging.getLogger(__name__)
 class Hash(Protocol):
     """A protocol for hashing algorithms from :mod:`hashlib`."""
 
+    # docstr-coverage:excused `overload`
     def update(self, data: bytes | memoryview[int], /) -> None: ...  # noqa:D102
 
+    # docstr-coverage:excused `overload`
     def digest(self) -> bytes: ...  # noqa:D102
 
+    # docstr-coverage:excused `overload`
     def hexdigest(self) -> str: ...  # noqa:D102
 
+    # docstr-coverage:excused `overload`
     def copy(self) -> Hash: ...  # noqa:D102
 
 
