@@ -4,4 +4,4 @@ __all__ = [
     "VERSION",
 ]
 
-VERSION = "0.10.7-dev"
+VERSION = "0.10.7"
