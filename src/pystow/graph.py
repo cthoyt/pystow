@@ -62,6 +62,9 @@ class GraphCachePaths:
 class SingleGraphCache:
     """A tool for a one-directional graph."""
 
+    indices_pointers: np.memmap[tuple[int, ...], np.dtype[np.int64]]
+    indices: np.memmap[tuple[int, ...], np.dtype[np.int32]]
+
     def __init__(
         self,
         index_pointer_path: Path,
@@ -202,10 +205,10 @@ def build_graph_cache(
     np.cumsum(reverse_indices_pointer, out=reverse_indices_pointer)
 
     forward_indices = np.memmap(
-        paths.forward_indices, dtype=np.int32, mode="w+", shape=(forward_indices_pointer[-1],)
+        paths.forward_indices, dtype=np.int32, mode="w+", shape=(int(forward_indices_pointer[-1]),)
     )
     reverse_indices = np.memmap(
-        paths.reverse_indices, dtype=np.int32, mode="w+", shape=(reverse_indices_pointer[-1],)
+        paths.reverse_indices, dtype=np.int32, mode="w+", shape=(int(reverse_indices_pointer[-1]),)
     )
 
     forward_cursor = forward_indices_pointer.copy()
