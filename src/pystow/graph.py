@@ -86,7 +86,7 @@ class SingleGraphCache:
             return []
 
     def _get_edges(self, node: int) -> Collection[int]:
-        return self.indices[self.indices_pointers[node] : self.indices_pointers[node + 1]]
+        return self.indices[self.indices_pointers[node] : self.indices_pointers[node + 1]]  # type:ignore[no-any-return]
 
 
 class GraphCache:
@@ -201,10 +201,10 @@ def build_graph_cache(
     np.cumsum(forward_indices_pointer, out=forward_indices_pointer)
     np.cumsum(reverse_indices_pointer, out=reverse_indices_pointer)
 
-    forward_indices = np.memmap(
+    forward_indices = np.memmap(  # type:ignore[call-overload]
         paths.forward_indices, dtype=np.int32, mode="w+", shape=(forward_indices_pointer[-1],)
     )
-    reverse_indices = np.memmap(
+    reverse_indices = np.memmap(  # type:ignore[call-overload]
         paths.reverse_indices, dtype=np.int32, mode="w+", shape=(reverse_indices_pointer[-1],)
     )
 
